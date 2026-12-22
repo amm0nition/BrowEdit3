@@ -19,14 +19,24 @@ public:
 	}
 
 	void showSearchOptions() {
-		ImGui::SetNextItemWidth(ImGui::GetWindowSize().x * 0.65f - 50);
-		ImGui::InputText("Filter", &filter);
+		const float rescanBtnW = 135.0f;
+		const float toggleW = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
+		const float clearW = filter.empty() ? 0.0f : (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x);
+		const float searchW = std::max(80.0f, ImGui::GetContentRegionAvail().x - rescanBtnW - toggleW - clearW - ImGui::GetStyle().ItemSpacing.x);
+		ImGui::SetNextItemWidth(searchW);
+		ImGui::InputTextWithHint("##Filter", "Search objects or tags...", &filter);
+		if (!filter.empty())
+		{
+			ImGui::SameLine();
+			if (ImGui::Button("X##ClearObjFilter", ImVec2(ImGui::GetFrameHeight(), 0)))
+				filter.clear();
+		}
 		ImGui::SameLine();
 
 		static std::thread progressThread;
 		static std::map<std::string, std::vector<std::string>> newTagList; // tag -> [ file ], utf8
 
-		if (ImGui::Button("Rescan map filters"))
+		if (ImGui::Button("Rescan map filters", ImVec2(rescanBtnW, 0)))
 		{
 			auto& tagList = browEdit->tagList;
 			auto& tagListReverse = browEdit->tagListReverse;
@@ -115,6 +125,8 @@ public:
 
 		ImGui::SameLine();
 		ImGui::Checkbox("##vertical", &verticalLayout);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("Toggle vertical / horizontal split");
 	}
 
 	void onShowTreePanel() {
@@ -142,35 +154,68 @@ public:
 			windowData->objectWindowScrollToModel = "";
 			ImGui::SetScrollHereY();
 		}
-		if (ImGui::BeginChild(file.c_str(), ImVec2(browEdit->config.thumbnailSize.x, browEdit->config.thumbnailSize.y + 50), true, ImGuiWindowFlags_NoScrollbar))
+
+		auto loadPreviewTexture = [&](gl::Texture*& textureOrigin) -> ImTextureID
+		{
+			ImTextureID texture = 0;
+			if (path.size() >= 4 && (path.substr(path.size() - 4) == ".rsm" ||
+				(path.size() >= 5 && path.substr(path.size() - 5) == ".rsm2")))
+			{
+				auto it = objectWindowObjects.find(path);
+				if (it == objectWindowObjects.end())
+				{
+					objectWindowObjects[path] = new ObjectWindowObject(path, browEdit);
+					it = objectWindowObjects.find(path);
+					it->second->draw();
+				}
+				texture = (ImTextureID)(long long)it->second->fbo->texid[0];
+			}
+			else if (path.size() >= 4 && path.substr(path.size() - 4) == ".wav")
+				texture = (ImTextureID)(long long)browEdit->soundTexture->id();
+			else if (path.size() >= 5 && path.substr(path.size() - 5) == ".json")
+			{
+				if (path.find("data\\lights") != std::string::npos)
+					texture = (ImTextureID)(long long)browEdit->lightTexture->id();
+				if (path.find("data\\prefabs") != std::string::npos)
+					texture = (ImTextureID)(long long)browEdit->prefabTexture->id();
+			}
+			return texture;
+		};
+
+		const bool listMode = isListView();
+		const float sz = getTileSize();
+		const float pad = 4.0f;
+		const float rowH = 24.0f;
+		const ImVec2 boxSize = listMode ? ImVec2(ImGui::GetContentRegionAvail().x, rowH) : ImVec2(sz + pad * 2.0f, sz + ImGui::GetTextLineHeight() + pad * 3.0f);
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(listMode ? 0.0f : pad, listMode ? 0.0f : pad));
+		if (ImGui::BeginChild(file.c_str(), boxSize, !listMode, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
 		{
 			auto g = ImGui::GetCurrentContext();
 			if (g->CurrentWindow->ParentWindow->ClipRect.Overlaps(g->CurrentWindow->ClipRect))
 			{
-				ImTextureID texture = 0;
 				gl::Texture* textureOrigin = nullptr;
-				if (path.substr(path.size() - 4) == ".rsm" ||
-					path.substr(path.size() - 5) == ".rsm2")
+				ImTextureID texture = loadPreviewTexture(textureOrigin);
+				bool clicked = false;
+				if (listMode)
 				{
-					auto it = objectWindowObjects.find(path);
-					if (it == objectWindowObjects.end())
-					{
-						objectWindowObjects[path] = new ObjectWindowObject(path, browEdit);
-						it = objectWindowObjects.find(path);
-						it->second->draw();
-					}
-					texture = (ImTextureID)(long long)it->second->fbo->texid[0];
+					ImVec2 pos = ImGui::GetCursorScreenPos();
+					clicked = ImGui::Selectable("##row", false, ImGuiSelectableFlags_None, ImVec2(boxSize.x, rowH));
+					ImDrawList* dl = ImGui::GetWindowDrawList();
+					const float iconSz = rowH - 4.0f;
+					ImVec2 iconMin(pos.x + 2.0f, pos.y + 2.0f);
+					ImVec2 iconMax(iconMin.x + iconSz, iconMin.y + iconSz);
+					if (texture)
+						dl->AddImage(texture, iconMin, iconMax);
+					else
+						dl->AddRectFilled(iconMin, iconMax, ImGui::GetColorU32(ImGuiCol_FrameBg));
+					dl->AddText(ImVec2(iconMax.x + 8.0f, pos.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), file.c_str());
 				}
-				else if (path.substr(path.size() - 4) == ".wav")
-					texture = (ImTextureID)(long long)browEdit->soundTexture->id();
-				else if (path.substr(path.size() - 5) == ".json")
+				else
 				{
-					if (path.find("data\\lights") != std::string::npos)
-						texture = (ImTextureID)(long long)browEdit->lightTexture->id();
-					if (path.find("data\\prefabs") != std::string::npos)
-						texture = (ImTextureID)(long long)browEdit->prefabTexture->id();
+					clicked = ImGui::ImageButtonEx(ImGui::GetID(path.c_str()), texture, ImVec2(sz, sz), ImVec2(0, 0), ImVec2(1, 1), ImVec2(0, 0), ImVec4(0, 0, 0, 0), ImVec4(1, 1, 1, 1));
 				}
-				if (ImGui::ImageButtonEx(ImGui::GetID(path.c_str()), texture, browEdit->config.thumbnailSize, ImVec2(0, 0), ImVec2(1, 1), ImVec2(0, 0), ImVec4(0, 0, 0, 0), ImVec4(1, 1, 1, 1)))
+				if (clicked)
 				{
 					clearClipboard();
 
@@ -455,34 +500,42 @@ public:
 						it->second->draw();
 					}
 				}
-				ImGui::Text(file.c_str());
+				if (!listMode)
+					ImGui::TextUnformatted(file.c_str());
 			}
 		}
 		ImGui::EndChild();
+		ImGui::PopStyleVar();
 
 		postBuildBox();
 	}
 
 	void onDoSearch() {
-		std::string filter8859 = util::utf8_to_iso_8859_1(filter);
+		std::string filter8859 = util::tolower(util::utf8_to_iso_8859_1(filter));
 		currentFilterText = filter8859;
 		std::vector<std::string> filterTags = util::split(filter8859, " ");
 		filteredFiles.clear();
 
 		for (auto t : browEdit->tagListReverse)
 		{
+			std::string lowerKey = util::tolower(t.first);
 			bool match = true;
 			for (auto tag : filterTags)
 			{
+				if (tag.empty())
+					continue;
 				bool tagOk = false;
-				if (t.first.find(tag) != std::string::npos)
+				if (lowerKey.find(tag) != std::string::npos)
 					tagOk = true;
-				for (auto fileTag : t.second)
-					if (fileTag.find(tag) != std::string::npos)
-					{
-						tagOk = true;
-						break;
-					}
+				if (!tagOk)
+				{
+					for (auto fileTag : t.second)
+						if (util::tolower(fileTag).find(tag) != std::string::npos)
+						{
+							tagOk = true;
+							break;
+						}
+				}
 				if (!tagOk)
 				{
 					match = false;

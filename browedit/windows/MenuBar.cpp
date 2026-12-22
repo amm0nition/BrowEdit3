@@ -31,12 +31,6 @@ void BrowEdit::menuBar()
 	{
 		hotkeyMenuItem("New", HotkeyAction::Global_New);
 		hotkeyMenuItem("Open", HotkeyAction::Global_Load);
-		if(activeMapView)
-			hotkeyMenuItem("Save " + activeMapView->map->name, HotkeyAction::Global_Save);
-		if (activeMapView && ImGui::MenuItem("Save as "))
-			saveAsMap(activeMapView->map);
-		if (activeMapView && ImGui::MenuItem("Export to folder"))
-			exportMap(activeMapView->map);
 		if (ImGui::BeginMenu("Recent Maps", config.recentFiles.size() > 0))
 		{
 			for (const auto& m : config.recentFiles)
@@ -47,7 +41,14 @@ void BrowEdit::menuBar()
 				}
 			ImGui::EndMenu();
 		}
-		if (activeMapView && ImGui::MenuItem("Export mapdata for lightmapping"))
+		ImGui::Separator();
+		if(activeMapView)
+			hotkeyMenuItem("Save " + activeMapView->map->name, HotkeyAction::Global_Save);
+		if (activeMapView && ImGui::MenuItem("Save As..."))
+			saveAsMap(activeMapView->map);
+		if (activeMapView && ImGui::MenuItem("Export to Folder..."))
+			exportMap(activeMapView->map);
+		if (activeMapView && ImGui::MenuItem("Export Mapdata for Lightmapping"))
 		{
 			nlohmann::json mapData;
 			auto rsw = activeMapView->map->rootNode->getComponent<Rsw>();
@@ -85,7 +86,9 @@ void BrowEdit::menuBar()
 			std::ofstream mapDataFile("mapdata.json");
 			mapDataFile << std::setw(2) << mapData;
 		}
+		ImGui::Separator();
 		hotkeyMenuItem("Open Model Editor", HotkeyAction::Global_ModelEditor_Open);
+		ImGui::Separator();
 		hotkeyMenuItem("Quit", HotkeyAction::Global_Exit);
 		ImGui::EndMenu();
 	}
@@ -96,26 +99,25 @@ void BrowEdit::menuBar()
 
 		if (editMode == EditMode::Object)
 		{
+			ImGui::Separator();
 			hotkeyMenuItem("Copy", HotkeyAction::Global_Copy);
 			hotkeyMenuItem("Paste", HotkeyAction::Global_Paste);
 		}
 
-		if (ImGui::MenuItem("Toggle Undo Window", nullptr, windowData.undoVisible))
-			windowData.undoVisible = !windowData.undoVisible;
-		hotkeyMenuItem("Global Settings", HotkeyAction::Global_Settings);
+		ImGui::Separator();
+		hotkeyMenuItem("Reload Textures", HotkeyAction::Global_ReloadTextures);
+		hotkeyMenuItem("Reload Models", HotkeyAction::Global_ReloadModels);
+		ImGui::Separator();
+		hotkeyMenuItem("Preferences...", HotkeyAction::Global_Settings);
 
-		if (ImGui::MenuItem("Hotkey Settings"))
+		if (ImGui::MenuItem("Hotkeys..."))
 		{
 			windowData.hotkeyEditWindowVisible = true;
 			windowData.hotkeys = config.hotkeys;
-		}			
-		if (ImGui::MenuItem("Demo Window", nullptr, windowData.demoWindowVisible))
-			windowData.demoWindowVisible = !windowData.demoWindowVisible;
-		hotkeyMenuItem("Reload Textures", HotkeyAction::Global_ReloadTextures);
-		hotkeyMenuItem("Reload Models", HotkeyAction::Global_ReloadModels);
+		}
 		ImGui::EndMenu();
 	}
-	if (editMode == EditMode::Object && activeMapView && ImGui::BeginMenu("Object Selection"))
+	if (editMode == EditMode::Object && activeMapView && ImGui::BeginMenu("Selection"))
 	{
 		if (ImGui::BeginMenu("Grow/shrink Selection"))
 		{
@@ -138,6 +140,7 @@ void BrowEdit::menuBar()
 			hotkeyMenuItem("Invert selection", HotkeyAction::ObjectEdit_InvertSelection);
 			ImGui::EndMenu();
 		}
+		ImGui::Separator();
 		hotkeyMenuItem("Flip horizontally", HotkeyAction::ObjectEdit_FlipHorizontal);
 		hotkeyMenuItem("Flip vertically", HotkeyAction::ObjectEdit_FlipVertical);
 
@@ -145,15 +148,17 @@ void BrowEdit::menuBar()
 		hotkeyMenuItem("Invert Scale Y", HotkeyAction::ObjectEdit_InvertScaleY);
 		hotkeyMenuItem("Invert Scale Z", HotkeyAction::ObjectEdit_InvertScaleZ);
 
+		ImGui::Separator();
 		hotkeyMenuItem("Create Prefab", HotkeyAction::ObjectEdit_CreatePrefab);
-		hotkeyMenuItem("Delete", HotkeyAction::ObjectEdit_Delete);
 		hotkeyMenuItem("Focus on selection", HotkeyAction::ObjectEdit_FocusOnSelection);
 		if (ImGui::MenuItem("Set to floor height") && activeMapView)
 			activeMapView->map->setSelectedItemsToFloorHeight(this);
+		ImGui::Separator();
+		hotkeyMenuItem("Delete", HotkeyAction::ObjectEdit_Delete);
 
 		ImGui::EndMenu();
 	}
-	if (editMode == EditMode::Object && activeMapView && ImGui::BeginMenu("Object Edit"))
+	if (editMode == EditMode::Object && activeMapView && ImGui::BeginMenu("Object"))
 	{
 		if (ImGui::MenuItem("Add new lub effect")) {
 			auto e = new RswEffect();
@@ -279,6 +284,7 @@ void BrowEdit::menuBar()
 			newNodePlacement = BrowEdit::Ground;
 		}
 
+		ImGui::Separator();
 		if (ImGui::MenuItem("Select all lights")) {
 			if (activeMapView)
 				activeMapView->map->selectAll<RswLight>(this);
@@ -320,8 +326,10 @@ void BrowEdit::menuBar()
 
 			ImGui::EndMenu();
 		}
+		ImGui::Separator();
 		hotkeyMenuItem("Calculate Quadtree", HotkeyAction::Global_CalculateQuadtree);
 		hotkeyMenuItem("Calculate lightmaps", HotkeyAction::Global_CalculateLightmaps);
+		ImGui::Separator();
 		if (ImGui::MenuItem("Make tiles unique"))
 			activeMapView->map->rootNode->getComponent<Gnd>()->makeTilesUnique();
 		hotkeyMenuItem("Remove zero height walls", HotkeyAction::Global_ClearZeroHeightWalls);
@@ -333,6 +341,7 @@ void BrowEdit::menuBar()
 			editMode = EditMode::Object;
 			activeMapView->map->doAction(new SelectAction(activeMapView->map, activeMapView->map->rootNode, false, false), this);
 		}
+		ImGui::Separator();
 		if (ImGui::MenuItem("Fix lightmap borders"))
 			activeMapView->map->rootNode->getComponent<Gnd>()->makeLightmapBorders(this);
 		if (ImGui::MenuItem("Clear lightmaps"))
@@ -529,6 +538,17 @@ void BrowEdit::menuBar()
 				}
 			}
 		}
+		ImGui::EndMenu();
+	}
+
+	if (ImGui::BeginMenu("Window"))
+	{
+		if (ImGui::MenuItem("Undo History", nullptr, windowData.undoVisible))
+			windowData.undoVisible = !windowData.undoVisible;
+		if (ImGui::MenuItem("Object Picker", nullptr, windowData.objectWindowVisible))
+			windowData.objectWindowVisible = !windowData.objectWindowVisible;
+		if (ImGui::MenuItem("Texture Picker", nullptr, windowData.textureManageWindowVisible))
+			windowData.textureManageWindowVisible = !windowData.textureManageWindowVisible;
 		ImGui::EndMenu();
 	}
 

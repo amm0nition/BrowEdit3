@@ -119,7 +119,7 @@ void RswModel::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& nod
 	if (rswModels.size() == 0)
 		return;
 
-	ImGui::Text("Model");
+	bool open = UnityUI::sectionHeader("Model", true);
 	ImGui::PushID("Model");
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
 	{
@@ -157,6 +157,9 @@ void RswModel::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& nod
 		ImGui::EndPopup();
 	}
 	ImGui::PopID();
+
+	if (!open)
+		return;
 
 	util::DragIntMulti<RswModel>(browEdit, browEdit->activeMapView->map, rswModels, "Animation Type", [](RswModel* m) { return &m->animType; }, 1, 0, 100);
 	util::DragFloatMulti<RswModel>(browEdit, browEdit->activeMapView->map, rswModels, "Animation Speed", [](RswModel* m) { return &m->animSpeed; }, 0.01f, 0.0f, 100.0f);

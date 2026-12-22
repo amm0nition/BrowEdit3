@@ -46,7 +46,14 @@ public:
 			windowData->objectWindowScrollToModel = "";
 			ImGui::SetScrollHereY();
 		}
-		if (ImGui::BeginChild(file.c_str(), ImVec2(browEdit->config.thumbnailSize.x, browEdit->config.thumbnailSize.y + 50), true, ImGuiWindowFlags_NoScrollbar))
+		const bool listMode = isListView();
+		const float sz = getTileSize();
+		const float pad = 4.0f;
+		const float rowH = 24.0f;
+		const ImVec2 boxSize = listMode ? ImVec2(ImGui::GetContentRegionAvail().x, rowH) : ImVec2(sz + pad * 2.0f, sz + ImGui::GetTextLineHeight() + pad * 3.0f);
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(listMode ? 0.0f : pad, listMode ? 0.0f : pad));
+		if (ImGui::BeginChild(file.c_str(), boxSize, !listMode, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
 		{
 			auto g = ImGui::GetCurrentContext();
 			if (g->CurrentWindow->ParentWindow->ClipRect.Overlaps(g->CurrentWindow->ClipRect))
@@ -64,7 +71,26 @@ public:
 					}
 					texture = (ImTextureID)(long long)it->second->fbo->texid[0];
 				}
-				if (ImGui::ImageButtonEx(ImGui::GetID(path.c_str()), texture, browEdit->config.thumbnailSize, ImVec2(0, 0), ImVec2(1, 1), ImVec2(0, 0), ImVec4(0, 0, 0, 0), ImVec4(1, 1, 1, 1)))
+				bool clicked = false;
+				if (listMode)
+				{
+					ImVec2 pos = ImGui::GetCursorScreenPos();
+					clicked = ImGui::Selectable("##row", false, ImGuiSelectableFlags_None, ImVec2(boxSize.x, rowH));
+					ImDrawList* dl = ImGui::GetWindowDrawList();
+					const float iconSz = rowH - 4.0f;
+					ImVec2 iconMin(pos.x + 2.0f, pos.y + 2.0f);
+					ImVec2 iconMax(iconMin.x + iconSz, iconMin.y + iconSz);
+					if (texture)
+						dl->AddImage(texture, iconMin, iconMax);
+					else
+						dl->AddRectFilled(iconMin, iconMax, ImGui::GetColorU32(ImGuiCol_FrameBg));
+					dl->AddText(ImVec2(iconMax.x + 8.0f, pos.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), file.c_str());
+				}
+				else
+				{
+					clicked = ImGui::ImageButtonEx(ImGui::GetID(path.c_str()), texture, ImVec2(sz, sz), ImVec2(0, 0), ImVec2(1, 1), ImVec2(0, 0), ImVec4(0, 0, 0, 0), ImVec4(1, 1, 1, 1));
+				}
+				if (clicked)
 				{
 					clearClipboard();
 
@@ -129,10 +155,12 @@ public:
 						it->second->draw();
 					}
 				}
-				ImGui::Text(file.c_str());
+				if (!listMode)
+					ImGui::TextUnformatted(file.c_str());
 			}
 		}
 		ImGui::EndChild();
+		ImGui::PopStyleVar();
 
 		postBuildBox();
 	}

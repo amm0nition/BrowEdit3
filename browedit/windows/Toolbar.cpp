@@ -20,40 +20,70 @@ class Image;
 void BrowEdit::toolbar()
 {
 	auto viewport = ImGui::GetMainViewport();
-	statusBarHeight = ImGui::CalcTextSize("").y + 12 + 2 * ImGui::GetStyle().FramePadding.y;
+	statusBarHeight = ImGui::GetTextLineHeight() + 10.0f;
 
+	auto drawToolbarDivider = [&](float height)
+	{
+		ImVec2 p = ImGui::GetCursorScreenPos();
+		float pad = 6.0f;
+		ImGui::GetWindowDrawList()->AddLine(ImVec2(p.x + 4.0f, p.y + pad), ImVec2(p.x + 4.0f, p.y + height - pad), ImGui::GetColorU32(ImVec4(0.35f, 0.35f, 0.35f, 0.7f)), 1.0f);
+		ImGui::Dummy(ImVec2(9.0f, height));
+	};
+
+	const ImGuiWindowFlags chromeFlags = 0
+		| ImGuiWindowFlags_NoDocking
+		| ImGuiWindowFlags_NoTitleBar
+		| ImGuiWindowFlags_NoResize
+		| ImGuiWindowFlags_NoScrollbar
+		| ImGuiWindowFlags_NoMove
+		| ImGuiWindowFlags_NoSavedSettings
+		| ImGuiWindowFlags_NoBringToFrontOnFocus
+		| ImGuiWindowFlags_NoFocusOnAppearing
+		| ImGuiWindowFlags_NoNavFocus;
+
+	ImGui::SetNextWindowViewport(viewport->ID);
 	ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x, viewport->WorkPos.y));
 	ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, config.toolbarHeight()));
-	ImGuiWindowFlags toolbarFlags = 0
-		| ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoMove;
-	ImGui::Begin("Toolbar", 0, toolbarFlags);
 
-		if (editMode == EditMode::Texture)
-		ImGui::Text("Texture");
-	else if (editMode == EditMode::Height)
-		ImGui::Text("Height");
-	else if (editMode == EditMode::Object)
-		ImGui::Text("Object");
-	else if (editMode == EditMode::Gat)
-		ImGui::Text("GAT");
-	else if (editMode == EditMode::Wall)
-		ImGui::Text("Wall");
-	else if (editMode == EditMode::Color)
-		ImGui::Text("Color");
-	else if (editMode == EditMode::Shadow)
-		ImGui::Text("Shadow");
-	else if (editMode == EditMode::Sprite)
-		ImGui::Text("Sprite");
-	else if (editMode == EditMode::Cinematic)
-		ImGui::Text("Cinematic");
-	else if (editMode == EditMode::Water)
-			ImGui::Text("Water");
-	else if (editMode == EditMode::SkyMap)
-			ImGui::Text("SkyMap");
-	else
-		ImGui::Text("???");
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.145f, 0.145f, 0.145f, 1.00f));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(10.0f, 10.0f));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f, 5.0f));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f, 4.0f));
+	ImGui::Begin("Toolbar", 0, chromeFlags);
+
+	// Bottom hairline border (Unity toolbar style)
+	{
+		ImVec2 wp = ImGui::GetWindowPos();
+		ImVec2 ws = ImGui::GetWindowSize();
+		ImGui::GetWindowDrawList()->AddLine(ImVec2(wp.x, wp.y + ws.y - 1.0f), ImVec2(wp.x + ws.x, wp.y + ws.y - 1.0f), ImGui::GetColorU32(ImVec4(0.10f, 0.10f, 0.10f, 1.0f)), 1.0f);
+	}
+
+	const char* modeLabel = "???";
+	if (editMode == EditMode::Texture)        modeLabel = "Texture";
+	else if (editMode == EditMode::Height)    modeLabel = "Height";
+	else if (editMode == EditMode::Object)    modeLabel = "Object";
+	else if (editMode == EditMode::Gat)       modeLabel = "GAT";
+	else if (editMode == EditMode::Wall)      modeLabel = "Wall";
+	else if (editMode == EditMode::Color)     modeLabel = "Color";
+	else if (editMode == EditMode::Shadow)    modeLabel = "Shadow";
+	else if (editMode == EditMode::Sprite)    modeLabel = "Sprite";
+	else if (editMode == EditMode::Cinematic) modeLabel = "Cinematic";
+	else if (editMode == EditMode::Water)     modeLabel = "Water";
+	else if (editMode == EditMode::SkyMap)    modeLabel = "SkyMap";
+
+	// Vertically centered active mode badge
+	ImVec2 badgeStart = ImGui::GetCursorScreenPos();
+	float btnH = config.toolbarButtonSize;
+	ImVec2 labelSz = ImGui::CalcTextSize(modeLabel);
+	float badgeW = 92.0f;
+	ImGui::GetWindowDrawList()->AddRectFilled(badgeStart, ImVec2(badgeStart.x + badgeW, badgeStart.y + btnH), ImGui::GetColorU32(ImVec4(0.19f, 0.19f, 0.19f, 1.0f)), 3.0f);
+	ImGui::GetWindowDrawList()->AddRect(badgeStart, ImVec2(badgeStart.x + badgeW, badgeStart.y + btnH), ImGui::GetColorU32(ImVec4(0.11f, 0.11f, 0.11f, 1.0f)), 3.0f);
+	ImGui::GetWindowDrawList()->AddText(ImVec2(badgeStart.x + (badgeW - labelSz.x) * 0.5f, badgeStart.y + (btnH - labelSz.y) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), modeLabel);
+	ImGui::Dummy(ImVec2(badgeW, btnH));
 	ImGui::SameLine();
-	ImGui::SetCursorPosX(125);
+	drawToolbarDivider(btnH);
+	ImGui::SameLine();
 
 	toolBarToggleButton("heightmode", ICON_EDIT_HEIGHT, editMode == EditMode::Height, "Height edit mode", HotkeyAction::EditMode_Height, config.toolbarButtonsHeightEdit);
 	ImGui::SameLine();
@@ -76,8 +106,9 @@ void BrowEdit::toolbar()
 	toolBarToggleButton("watermode", ICON_VIEW_WATER_ON, editMode == EditMode::Water, "Water edit mode", HotkeyAction::EditMode_Water, config.toolbarButtonsWallEdit);
 	ImGui::SameLine();
 	toolBarToggleButton("skymapmode", ICON_VIEW_FOG_ON, editMode == EditMode::SkyMap, "SkyMap edit mode", HotkeyAction::EditMode_SkyMap, config.toolbarButtonsWallEdit);
-	ImGuiContext& g = *GImGui;
-	ImGui::SameLine(125 + 11 * (config.toolbarButtonSize + g.Style.ItemSpacing.x));
+	ImGui::SameLine();
+	drawToolbarDivider(btnH);
+	ImGui::SameLine();
 
 	if (editMode == EditMode::Object)
 	{
@@ -90,7 +121,6 @@ void BrowEdit::toolbar()
 		ImGui::SameLine();
 	}
 
-
 	if (toolBarToggleButton("undo", ICON_UNDO, false, "Undo") && activeMapView)
 		HotkeyRegistry::runAction(HotkeyAction::Global_Undo);
 	ImGui::SameLine();
@@ -102,77 +132,45 @@ void BrowEdit::toolbar()
 	ImGui::SameLine();
 	if (toolBarToggleButton("paste", ICON_PASTE, false, "Paste") && activeMapView)
 		activeMapView->map->pasteSelection(this);
-	ImGui::SameLine();
-
-
 
 	ImGui::End();
+	ImGui::PopStyleVar(4);
+	ImGui::PopStyleColor();
 
-
-
-
+	ImGui::SetNextWindowViewport(viewport->ID);
 	ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x, viewport->WorkPos.y + viewport->WorkSize.y - statusBarHeight));
 	ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, statusBarHeight));
-	toolbarFlags = 0
-		| ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoMove;
-	ImGui::Begin("Statusbar", 0, toolbarFlags);
-	ImGui::Text("Browedit!");
 
-	/*static ULARGE_INTEGER lastCPU, lastSysCPU, lastUserCPU;
-	static int numProcessors = -1;
-	static HANDLE self;
-	if (numProcessors == -1)
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.140f, 0.140f, 0.140f, 1.00f));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(10.0f, 10.0f));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f, 4.0f));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+	ImGui::Begin("Statusbar", 0, chromeFlags);
+
+	// Top hairline border (Unity status bar style)
 	{
-		SYSTEM_INFO sysInfo;
-		FILETIME ftime, fsys, fuser;
-
-		GetSystemInfo(&sysInfo);
-		numProcessors = sysInfo.dwNumberOfProcessors;
-
-		GetSystemTimeAsFileTime(&ftime);
-		memcpy(&lastCPU, &ftime, sizeof(FILETIME));
-
-		self = GetCurrentProcess();
-		GetProcessTimes(self, &ftime, &ftime, &fsys, &fuser);
-		memcpy(&lastSysCPU, &fsys, sizeof(FILETIME));
-		memcpy(&lastUserCPU, &fuser, sizeof(FILETIME));
+		ImVec2 wp = ImGui::GetWindowPos();
+		ImVec2 ws = ImGui::GetWindowSize();
+		ImGui::GetWindowDrawList()->AddLine(ImVec2(wp.x, wp.y), ImVec2(wp.x + ws.x, wp.y), ImGui::GetColorU32(ImVec4(0.10f, 0.10f, 0.10f, 1.0f)), 1.0f);
 	}
 
-	FILETIME ftime, fsys, fuser;
-	ULARGE_INTEGER now, sys, user;
-	double percent;
-
-	GetSystemTimeAsFileTime(&ftime);
-	memcpy(&now, &ftime, sizeof(FILETIME));
-
-	GetProcessTimes(self, &ftime, &ftime, &fsys, &fuser);
-	memcpy(&sys, &fsys, sizeof(FILETIME));
-	memcpy(&user, &fuser, sizeof(FILETIME));
-	percent = (sys.QuadPart - lastSysCPU.QuadPart) +
-		(user.QuadPart - lastUserCPU.QuadPart);
-	percent /= (now.QuadPart - lastCPU.QuadPart);
-	percent /= numProcessors;
-	lastCPU = now;
-	lastUserCPU = user;
-	lastSysCPU = sys;*/
+	ImGui::TextDisabled("BrowEdit3");
 
 	static char images[100];
 	if (util::ResourceManager<Image>::count() > 0)
-		sprintf_s(images, 100, "Images(%zu), ", util::ResourceManager<Image>::count());
+		sprintf_s(images, 100, "Images: %zu  ", util::ResourceManager<Image>::count());
 	else
 		sprintf_s(images, 100, "");
 
-	std::string stats = std::format("Load: Tex({}), Models({}), {}Mem({:.3g} {} / {:.3g} {}), GPU({:.3g} {} / {:.3g} {})",
+	std::string stats = std::format("Tex: {}  Models: {}  {}RAM: {:.3g} {}/{:.3g} {}  GPU: {:.3g} {}/{:.3g} {}",
 		util::ResourceManager<gl::Texture>::count(), util::ResourceManager<Rsm>::count(), images,
 		util::toUnitSize(memoryLimits.systemUsed), util::toSizeUnit(memoryLimits.systemUsed), util::toUnitSize(memoryLimits.systemSize), util::toSizeUnit(memoryLimits.systemSize),
 		util::toUnitSize(memoryLimits.gpuUsed), util::toSizeUnit(memoryLimits.gpuUsed), util::toUnitSize(memoryLimits.gpuSize), util::toSizeUnit(memoryLimits.gpuSize)
 	);
 	auto len = ImGui::CalcTextSize(stats.c_str());
-	ImGui::SameLine(ImGui::GetWindowWidth() - len.x - 6 - ImGui::GetStyle().FramePadding.x);
-	ImRect bb(ImGui::GetCursorScreenPos() - ImVec2(3,3), ImGui::GetCursorScreenPos() + len + ImVec2(6,6));
-	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
-	ImGui::RenderFrame(bb.Min, bb.Max, 0, true, ImGui::GetStyle().FrameRounding);
-	ImGui::Text(stats.c_str());
+	float rightX = ImGui::GetWindowWidth() - len.x - 12.0f;
+	ImGui::SameLine(rightX);
+	ImGui::TextDisabled("%s", stats.c_str());
 
 	if (activeMapView)
 	{
@@ -188,18 +186,17 @@ void BrowEdit::toolbar()
 			activeMapView->map->rootNode->traverse([&objectCount](Node* n) { if (n->getComponent<RswObject>()) objectCount++; });
 			activeMapView->calculateFps();
 
-			stats = std::format("Map: {}, Tiles({}), Lightmaps({}), Objects({}), FPS({:.1f})", activeMapView->map->name.c_str(), activeMapView->map->rootNode->getComponent<Gnd>()->tiles.size(), activeMapView->map->rootNode->getComponent<Gnd>()->lightmaps.size(), objectCount, activeMapView->fps);
+			stats = std::format("{}  |  Tiles: {}  Lightmaps: {}  Objects: {}  FPS: {:.1f}", activeMapView->map->name.c_str(), activeMapView->map->rootNode->getComponent<Gnd>()->tiles.size(), activeMapView->map->rootNode->getComponent<Gnd>()->lightmaps.size(), objectCount, activeMapView->fps);
 			auto len2 = ImGui::CalcTextSize(stats.c_str());
 
-			ImGui::SameLine(ImGui::GetWindowWidth() - len2.x - len.x - 2 * ImGui::GetStyle().FramePadding.x - 14);
-
-			ImRect bb(ImGui::GetCursorScreenPos() - ImVec2(3, 3), ImGui::GetCursorScreenPos() + len2 + ImVec2(6, 6));
-			ImGui::RenderFrame(bb.Min, bb.Max, 0, true, ImGui::GetStyle().FrameRounding);
-
-			ImGui::Text(stats.c_str());
+			ImGui::SameLine(rightX - len2.x - 20.0f);
+			ImGui::Text("%s", stats.c_str());
+			ImGui::SameLine(rightX - 10.0f);
+			UnityUI::statusDivider();
 		}
 	}
-	ImGui::PopStyleVar();
-	ImGui::SameLine(150);
+	ImGui::SameLine(100);
 	ImGui::End();
+	ImGui::PopStyleVar(3);
+	ImGui::PopStyleColor();
 }

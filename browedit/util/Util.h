@@ -47,6 +47,7 @@ namespace util
 	const char* toSizeUnit(std::size_t x);
 	double toUnitSize(std::size_t x);
 
+	extern bool useCp949Encoding;
 	short swapShort(const short s);
 	std::string iso_8859_1_to_utf8(const std::string& str);
 	std::string utf8_to_iso_8859_1(const std::string& str);

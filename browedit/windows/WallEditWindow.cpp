@@ -15,17 +15,23 @@
 
 void BrowEdit::showWallWindow()
 {
-	if (!activeMapView)
-		return;
-	auto gnd = activeMapView->map->rootNode->getComponent<Gnd>();
-	auto gndRenderer = activeMapView->map->rootNode->getComponent<GndRenderer>();
-
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 220), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("Wall Editing");
 	if (!activeMapView)
 	{
+		UnityUI::emptyState("No map loaded");
 		ImGui::End();
 		return;
 	}
+	auto gnd = activeMapView->map->rootNode->getComponent<Gnd>();
+	auto gndRenderer = activeMapView->map->rootNode->getComponent<GndRenderer>();
+
+	static bool snapUv = true;
+	static int snapDivX = 4;
+	static int snapDivY = 4;
+
+	if (UnityUI::sectionHeader("Texture & UV", true))
+	{
 
 	if (gnd->textures.size() > 0 && ImGui::BeginCombo("Texture", util::iso_8859_1_to_utf8(gnd->textures[activeMapView->textureSelected]->file).c_str(), ImGuiComboFlags_HeightLargest))
 	{
@@ -43,11 +49,6 @@ void BrowEdit::showWallWindow()
 		}
 		ImGui::EndCombo();
 	}
-
-
-	static bool snapUv = true;
-	static int snapDivX = 4;
-	static int snapDivY = 4;
 
 
 	ImGui::DragInt("Snap X Divider", &snapDivX, 1, 1, 20);
@@ -390,7 +391,11 @@ void BrowEdit::showWallWindow()
 
 		ImGui::SetCursorScreenPos(cursorPos);
 	}
+	ImGui::Spacing();
+	}
 
+	if (UnityUI::sectionHeader("Brush Settings", true))
+	{
 	ImGui::InputInt("Brush Offset", &activeMapView->wallOffset, 1);
 	ImGui::InputInt("Brush Width", &activeMapView->wallWidth, 1);
 	if (activeMapView->wallWidth <= 0)
@@ -427,11 +432,13 @@ void BrowEdit::showWallWindow()
 
 	hotkeyButton("Apply Texture", HotkeyAction::WallEdit_ReApply);
 	activeMapView->wallPreview = ImGui::IsItemHovered();
+	ImGui::Spacing();
+	}
 
 
 	if (activeMapView->map->wallSelection.size() > 0)
 	{
-		if(ImGui::CollapsingHeader("Selection Texture Editing", ImGuiTreeNodeFlags_DefaultOpen))
+		if (UnityUI::sectionHeader("Selection Texture Editing", true))
 		for (const auto& w: activeMapView->map->wallSelection)
 		{
 			if (gnd->cubes[w.x][w.y]->tileIds[w.z == 1 ? 2 : 1] > -1)

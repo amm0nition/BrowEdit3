@@ -16,25 +16,38 @@ void BrowEdit::showCropSettingsWindow()
 
 	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
 	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-	ImGui::Begin("Crop Settings");
+	ImGui::SetNextWindowSize(ImVec2(380, 0), ImGuiCond_Appearing);
+	ImGui::SetNextWindowSizeConstraints(ImVec2(320, 260), ImVec2(640, 520));
+	bool* pOpen = UnityUI::isWindowDocked("Crop Settings") ? nullptr : &windowData.cropWindowVisible;
+	ImGui::Begin("Crop Settings", pOpen);
 
 	auto gnd = activeMapView->map->rootNode->getComponent<Gnd>();
 	auto rsw = activeMapView->map->rootNode->getComponent<Rsw>();
 
 	if (gnd == nullptr || rsw == nullptr)
+	{
+		ImGui::End();
 		return;
+	}
 
 	auto& settings = rsw->cropSettings;
 
-	std::string info = "Current map size: " + std::to_string(gnd->width) + " / " + std::to_string(gnd->height);
-	ImGui::Text(info.c_str());
-	ImGui::Checkbox("Height Edit Mode Selection Only", &settings.heightSelectionOnly);
-	ImGui::DragInt("Crop left", &settings.cropLeft, 1, -gnd->width, gnd->width);
-	ImGui::DragInt("Crop right", &settings.cropRight, 1, -gnd->width, gnd->width);
-	ImGui::DragInt("Crop top", &settings.cropTop, 1, -gnd->height, gnd->height);
-	ImGui::DragInt("Crop bottom", &settings.cropBottom, 1, -gnd->height, gnd->height);
+	ImGui::TextDisabled("Current map size: %d x %d", gnd->width, gnd->height);
+	ImGui::TextColored(ImVec4(0.95f, 0.65f, 0.35f, 1.0f), "Note: Cropping cannot be undone.");
+	ImGui::Spacing();
+	if (UnityUI::sectionHeader("Crop Bounds", true))
+	{
+		ImGui::Checkbox("Height Edit Selection Only", &settings.heightSelectionOnly);
+		ImGui::DragInt("Crop Left", &settings.cropLeft, 1, -gnd->width, gnd->width);
+		ImGui::DragInt("Crop Right", &settings.cropRight, 1, -gnd->width, gnd->width);
+		ImGui::DragInt("Crop Top", &settings.cropTop, 1, -gnd->height, gnd->height);
+		ImGui::DragInt("Crop Bottom", &settings.cropBottom, 1, -gnd->height, gnd->height);
+		ImGui::Spacing();
+	}
 	
-	if (ImGui::Button("Crop!"))
+	ImGui::Separator();
+	ImGui::Spacing();
+	if (ImGui::Button("Apply Crop", ImVec2(100, 0)))
 	{
 		auto gat = activeMapView->map->rootNode->getComponent<Gat>();
 		std::vector<std::vector<Gnd::Cube*>> cubes;

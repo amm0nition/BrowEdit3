@@ -61,7 +61,7 @@ void RswSound::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& nod
 
 
 
-	ImGui::Text("Sound");
+	bool open = UnityUI::sectionHeader("Sound", true);
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
 	{
 		json clipboard;
@@ -92,6 +92,9 @@ void RswSound::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& nod
 		ImGui::EndPopup();
 	}
 	ImGui::PopID();
+
+	if (!open)
+		return;
 
 	if (ImGui::Button("Play Sound"))
 	{

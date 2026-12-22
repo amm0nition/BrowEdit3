@@ -14,16 +14,21 @@ void BrowEdit::showColorEditWindow()
 {
 	if (!activeMapView)
 		return;
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 260), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("Color Edit Window");
 
-	ImGui::ColorPicker4("Color", glm::value_ptr(colorEditBrushColor), ImGuiColorEditFlags_AlphaBar, glm::value_ptr(refColor));
-	ImGui::SliderFloat("Brush Hardness", &colorEditBrushHardness, 0, 1);
-	ImGui::InputInt("Brush Size", &colorEditBrushSize);
-
-	if (toolBarButton("Color Picker", ICON_DROPPER, "Picks a color from the colormap", ImVec4(1, 1, 1, 1)))
+	if (UnityUI::sectionHeader("Color Brush", true))
 	{
-		dropperEnabled = !dropperEnabled;
-		cursor = dropperEnabled ? dropperCursor : nullptr;
+		ImGui::ColorPicker4("Color", glm::value_ptr(colorEditBrushColor), ImGuiColorEditFlags_AlphaBar, glm::value_ptr(refColor));
+		ImGui::SliderFloat("Brush Hardness", &colorEditBrushHardness, 0, 1);
+		ImGui::InputInt("Brush Size", &colorEditBrushSize);
+
+		if (toolBarButton("Color Picker", ICON_DROPPER, "Picks a color from the colormap", ImVec4(1, 1, 1, 1)))
+		{
+			dropperEnabled = !dropperEnabled;
+			cursor = dropperEnabled ? dropperCursor : nullptr;
+		}
+		ImGui::Spacing();
 	}
 
 	auto rsw = activeMapView->map->rootNode->getComponent<Rsw>();
@@ -33,7 +38,7 @@ void BrowEdit::showColorEditWindow()
 	auto buildTemplate = [&](const char* title, std::map<std::string, std::map<std::string, glm::vec4>>& data)
 	{
 		ImGui::PushID(title);
-		if (ImGui::CollapsingHeader(title, ImGuiTreeNodeFlags_DefaultOpen))
+		if (UnityUI::sectionHeader(title, true))
 		{
 			if (toolBarButton("Save", ICON_SAVE, "Saves this color as a palette color", ImVec4(1,1,1,1)))
 				ImGui::OpenPopup("SavePalette");

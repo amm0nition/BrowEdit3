@@ -129,30 +129,32 @@ void BrowEdit::showHelpWindow()
         gotoPage("Readme.md");
     }
 
-	ImGui::Begin("Help", &windowData.helpWindowVisible);
+	ImGui::SetNextWindowSize(ImVec2(720, 620), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSizeConstraints(ImVec2(420, 320), ImVec2(1400, 1000));
+	bool* pOpen = UnityUI::isWindowDocked("Help") ? nullptr : &windowData.helpWindowVisible;
+	if (ImGui::Begin("Help", pOpen))
+	{
+		if (ImGui::Button("Back", ImVec2(72, 0)))
+		{
+			if (history.size() > 1)
+			{
+				history.pop_back();
+				gotoPage(history.back(), false);
+			}
+		}
+		ImGui::Separator();
 
-    if (ImGui::Button("Back"))
-    {
-        if (history.size() > 1)
-        {
-            history.pop_back();
-            gotoPage(history.back(), false);
-        }
-    }
-
-
-    static ImGui::MarkdownConfig mdConfig;
-    mdConfig.linkCallback = LinkCallback;
-    mdConfig.tooltipCallback = NULL;
-    mdConfig.imageCallback = ImageCallback;
-    mdConfig.formatCallback = FormatCallback;
-//    mdConfig.linkIcon = ICON_FA_LINK;
-//    mdConfig.headingFormats[0] = { H1, true };
-//    mdConfig.headingFormats[1] = { H2, true };
-    mdConfig.userData = NULL;
-//    mdConfig.formatCallback = ExampleMarkdownFormatCallback;
-    ImGui::Markdown(markdown_.c_str(), markdown_.length(), mdConfig);
-
-
+		if (ImGui::BeginChild("##HelpContent", ImVec2(0, 0), false))
+		{
+			static ImGui::MarkdownConfig mdConfig;
+			mdConfig.linkCallback = LinkCallback;
+			mdConfig.tooltipCallback = NULL;
+			mdConfig.imageCallback = ImageCallback;
+			mdConfig.formatCallback = FormatCallback;
+			mdConfig.userData = NULL;
+			ImGui::Markdown(markdown_.c_str(), markdown_.length(), mdConfig);
+		}
+		ImGui::EndChild();
+	}
 	ImGui::End();
 }

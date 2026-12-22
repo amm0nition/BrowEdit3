@@ -129,7 +129,7 @@ void BrowEdit::run()
 		std::cerr << "Error initializing imgui" << std::endl;
 		return;
 	}
-	config.setStyle(config.style);
+	config.setStyle();
 
 	editMode = (EditMode)config.defaultEditMode;
 	if (config.closeObjectWindowOnAdd)
@@ -188,14 +188,14 @@ void BrowEdit::run()
 //		loadMap("data\\maze_new.rsw");
 
 		//loadModel("data\\model\\prontera_re\\streetlamp_01.rsm");
-	//	loadModel("data\\model\\Å©¸®½º¸¶½º¸¶À»\\xmas_³»ºÎÆ®¸®.rsm");
-	//	loadModel("data\\model\\ÀÎ´ø02\\ÀÎ´ø02bÁß¾ÓÀå½Ä01.rsm");
-		//loadModel("data\\model\\event\\3Â÷ÀüÁ÷_¼®»ó02.rsm"); //bigass statue
+	//	loadModel("data\\model\\í¬ë¦¬ìŠ¤ë§ˆìŠ¤ë§ˆì„\\xmas_ë‚´ë¶€íŠ¸ë¦¬.rsm");
+	//	loadModel("data\\model\\ì¸ë˜02\\ì¸ë˜02bì¤‘ì•™ìž¥ì‹01.rsm");
+		//loadModel("data\\model\\event\\3ì°¨ì „ì§_ì„ìƒ02.rsm"); //bigass statue
 		//loadModel("data\\model\\para\\alchemy_01.rsm");
 		//loadModel("data\\model\\para\\mora_01.rsm");
 		//loadModel("data\\model\\para\\mora_02.rsm");
 		//loadModel("data\\model\\masin\\fire_land.rsm");
-		//loadModel("data\\modelÀÎ´ø02ÀÎ´ø02¹ÌÀÌ¶ó.rsm");
+		//loadModel("data\\modelì¸ë˜02ì¸ë˜02ë¯¸ì´ë¼.rsm");
 		//loadModel("data\\model\\pud\\stall_01.rsm");
 		//loadModel("data\\model\\pud\\stall_02.rsm");
 		//loadModel("data\\model\\pud\\stall_03.rsm");
@@ -203,7 +203,7 @@ void BrowEdit::run()
 		//loadModel("data\\model\\pud\\balloon_01.rsm");
 		//loadModel("data\\model\\plants_e_01.rsm2");
 	//	modelEditor.load("data\\model\\para\\mora_01.rsm");
-		//modelEditor.load("data\\model\\ÇÁ·ÐÅ×¶ó\\±³¿ª¼Ò.rsm");
+		//modelEditor.load("data\\model\\í”„ë¡ í…Œë¼\\êµì—­ì†Œ.rsm");
 		//modelEditor.load("data\\model\\ilusion\\goldberg_s_01.rsm2");
 		//modelEditor.load("data\\model\\job4for\\purifier_s_01.rsm2");
 #endif
@@ -445,22 +445,6 @@ void BrowEdit::run()
 		glClearColor(config.backgroundColor.r, config.backgroundColor.g, config.backgroundColor.b, 1);
 		glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 		glDepthFunc(GL_LESS);
-		glUseProgram(0);
-		glMatrixMode(GL_PROJECTION);
-		glLoadIdentity();
-		glOrtho(-1*ratio, 1 * ratio, -1, 1, -100, 100);
-		glMatrixMode(GL_MODELVIEW);
-		glLoadIdentity();
-		glColor3f(1, 1, 1);
-		backgroundTexture->bind();
-		glEnable(GL_TEXTURE_2D);
-		glDisable(GL_DEPTH_TEST);
-		glBegin(GL_QUADS);
-		glTexCoord2f(0, 1);		glVertex3f(-1, -1, 0);
-		glTexCoord2f(1, 1);		glVertex3f(1, -1, 0);
-		glTexCoord2f(1, 0);		glVertex3f(1, 1, 0);
-		glTexCoord2f(0, 0);		glVertex3f(-1, 1, 0);
-		glEnd();
 		imguiLoopEnd();
 		glfwLoopEnd();
 	}
@@ -501,7 +485,10 @@ void BrowEdit::configBegin()
 			util::FileIO::end();
 		}
 		else
+		{
+			util::useCp949Encoding = (config.encoding == 1);
 			config.setupFileIO();
+		}
 	}
 	else
 	{
@@ -513,11 +500,12 @@ void BrowEdit::configBegin()
 	}
 
 	gl::Texture::defaultEnableMipmap = config.enableMipmaping;
+	util::useCp949Encoding = (config.encoding == 1);
 }
 
 
-ImVec4 enabledColor(144 / 255.0f, 193 / 255.0f, 249 / 255.0f, 0.5f);
-ImVec4 disabledColor(72 / 255.0f, 96 / 255.0f, 125 / 255.0f, 0.5f);
+ImVec4 enabledColor(0.196f, 0.431f, 0.659f, 0.90f);
+ImVec4 disabledColor(0.28f, 0.28f, 0.28f, 0.45f);
 
 bool BrowEdit::toolBarToggleButton(const std::string_view& name, int icon, bool status, const char* tooltip, HotkeyAction action, ImVec4 tint)
 {
@@ -830,9 +818,10 @@ void BrowEdit::loadMap(const std::string file)
 		maps.push_back(map);
 	}
 	int viewCount = 0;
-	for (const auto& mv : mapViews)
-		if (mv.map == map && mv.viewName == file + "#" + std::to_string(viewCount))
-			viewCount++;
+	while (std::any_of(mapViews.begin(), mapViews.end(), [&](const MapView& mv) {
+		return mv.viewName == file + "#" + std::to_string(viewCount);
+	}))
+		viewCount++;
 	mapViews.push_back(MapView(map, file + "#" + std::to_string(viewCount)));
 }
 
@@ -1035,26 +1024,35 @@ void BrowEdit::ShowNewMapPopup()
 {
 	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
 	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-	ImGui::SetNextWindowSize(ImVec2(500, 0));
-	if (ImGui::BeginPopupModal("NewMapPopup"))
+	ImGui::SetNextWindowSize(ImVec2(420, 0));
+	if (ImGui::BeginPopupModal("NewMapPopup", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 	{
-		ImGui::Text("This is GND size, not GAT size");
-		ImGui::Text("Your map will be twice the size in RO ingame coordinats");
+		ImGui::TextDisabled("Dimensions are in GND tiles (2x in RO GAT coordinates).");
+		ImGui::Spacing();
+		ImGui::InputText("Map Name", &windowData.newMapName);
 		ImGui::InputInt("Width", &windowData.newMapWidth);
 		ImGui::InputInt("Height", &windowData.newMapHeight);
 		if (windowData.newMapWidth % 2 == 1 || windowData.newMapHeight % 2 == 1)
-			ImGui::TextColored(ImVec4(1, 0, 0, 1), "Warning, maps with odd dimentions do not work well ingame");
-		ImGui::Text("Your map will be twice the size in RO ingame coordinats");
-		ImGui::InputText("Name", &windowData.newMapName);
-		if (ImGui::Button("Create"))
+			ImGui::TextColored(ImVec4(0.95f, 0.65f, 0.35f, 1.0f), "Warning: odd dimensions may cause issues in-game.");
+		ImGui::Spacing();
+		ImGui::Separator();
+		ImGui::Spacing();
+		if (ImGui::Button("Create", ImVec2(88, 0)))
 		{
-			Map* map = new Map("data\\" + windowData.newMapName + ".rsw", windowData.newMapWidth, windowData.newMapHeight, this);
+			std::string file = "data\\" + windowData.newMapName + ".rsw";
+			int viewCount = 0;
+			while (std::any_of(mapViews.begin(), mapViews.end(), [&](const MapView& mv) {
+				return mv.viewName == file + "#" + std::to_string(viewCount);
+			}))
+				viewCount++;
+
+			Map* map = new Map(file, windowData.newMapWidth, windowData.newMapHeight, this);
 			maps.push_back(map);
-			mapViews.push_back(MapView(map, "data\\" + windowData.newMapName + ".rsw#0"));
+			mapViews.push_back(MapView(map, file + "#" + std::to_string(viewCount)));
 			ImGui::CloseCurrentPopup();
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel"))
+		if (ImGui::Button("Cancel", ImVec2(88, 0)))
 			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}

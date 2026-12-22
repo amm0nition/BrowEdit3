@@ -24,8 +24,7 @@ public:
 	float fov = 45;
 	float cameraMouseSpeed = 1.0f;
 	bool cameraSmoothing = true;
-	int style = 0;
-	glm::vec3 backgroundColor = glm::vec3(0.1f, 0.1f, 0.15f);
+	glm::vec3 backgroundColor = glm::vec3(0.16f, 0.16f, 0.16f);
 	glm::vec3 wallEditSelectionColor = glm::vec3(1.0f, 1.0f, 1.0f);
 	glm::vec3 wallEditHighlightColor = glm::vec3(1.0f, 0.0f, 0.0f);
 	ImVec2 thumbnailSize = ImVec2(200, 200);
@@ -52,7 +51,8 @@ public:
 
 	std::vector<std::string> recentFiles;
 	int defaultEditMode = 0;
-	float toolbarHeight() { return toolbarButtonSize + 8; }
+	int encoding = 0; // 0 = UTF-8 (legacy byte mapping), 1 = CP-949 (Korean)
+	float toolbarHeight() { return toolbarButtonSize + 10; }
 	int lightmapperThreadCount = 4;
 	int lightmapperRefreshTimer = 2;
 	bool additiveShadow = true;
@@ -63,7 +63,7 @@ public:
 	std::string isValid() const;
 	bool showWindow(BrowEdit* browEdit);
 	void setupFileIO();
-	void setStyle(int style);
+	void setStyle();
 	void save();
 	void defaultHotkeys();
 public:
@@ -73,7 +73,6 @@ public:
 		fov,
 		cameraMouseSpeed,
 		cameraSmoothing,
-		style,
 		backgroundColor,
 		wallEditSelectionColor,
 		wallEditHighlightColor,
@@ -104,5 +103,6 @@ public:
 		ignoreBacksideTexture,
 		viewEmptyTiles,
 		enableMipmaping,
-		startMaximizedWindow);
+		startMaximizedWindow,
+		encoding);
 };

@@ -97,7 +97,7 @@ void RswObject::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 	std::ranges::copy(nodes | std::ranges::views::transform([](Node* n) { return n->getComponent<RswObject>(); }) | std::ranges::views::filter([](RswObject* r) { return r != nullptr; }), std::back_inserter(rswObjects));
 	if (rswObjects.size() == 0)
 		return;
-	ImGui::Text("Object");
+	bool open = UnityUI::sectionHeader("Transform", true);
 
 	ImGui::PushID("Object");
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
@@ -130,6 +130,8 @@ void RswObject::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 	}
 	ImGui::PopID();
 
+	if (!open)
+		return;
 
 	static bool scaleTogether = false;
 
@@ -141,6 +143,8 @@ void RswObject::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 			renderer->setDirty();
 	ImGui::SameLine();
 	ImGui::Checkbox("##together", &scaleTogether);
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("Lock uniform scale");
 	if (util::DragFloat3Multi<RswObject>(browEdit, browEdit->activeMapView->map, rswObjects, "Rotation", [](RswObject* o) { return &o->rotation; }, 1.0f, 0, 360.0f))
 		for (auto renderer : nodes | std::ranges::views::transform([](Node* n) { return n->getComponent<RsmRenderer>(); }) | std::ranges::views::filter([](RsmRenderer* r) { return r != nullptr; }))
 			renderer->setDirty();
@@ -158,5 +162,5 @@ void RswObject::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 				rswObjects[0]->node->getComponent<RsmRenderer>()->setDirty();
 		}
 	}
-
+	ImGui::Spacing();
 }

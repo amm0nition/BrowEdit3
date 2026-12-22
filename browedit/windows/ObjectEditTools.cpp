@@ -5,66 +5,95 @@
 
 void BrowEdit::showObjectEditToolsWindow()
 {
+	ImGui::SetNextWindowSizeConstraints(ImVec2(220, 200), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("Object Edit Tools");
-	hotkeyButton("Copy", HotkeyAction::Global_Copy);
-	ImGui::SameLine();
-	hotkeyButton("Paste", HotkeyAction::Global_Paste);
-	ImGui::SameLine();
-	hotkeyButton("Delete", HotkeyAction::ObjectEdit_Delete);
 
-	hotkeyButton("Flip horizontally", HotkeyAction::ObjectEdit_FlipHorizontal);
-	ImGui::SameLine();
-	hotkeyButton("Flip vertically", HotkeyAction::ObjectEdit_FlipVertical);
-
-	hotkeyButton("Invert Scale X", HotkeyAction::ObjectEdit_InvertScaleX);
-	ImGui::SameLine();
-	hotkeyButton("Invert Scale Y", HotkeyAction::ObjectEdit_InvertScaleY);
-	ImGui::SameLine();
-	hotkeyButton("Invert Scale Z", HotkeyAction::ObjectEdit_InvertScaleZ);
-
-	hotkeyButton("Create Prefab", HotkeyAction::ObjectEdit_CreatePrefab);
-	hotkeyButton("Focus on selection", HotkeyAction::ObjectEdit_FocusOnSelection);
-
-	ImGui::Checkbox("Use gridsize for nudge distance", &useGridForNudge);
-	if(!useGridForNudge)
-		ImGui::InputFloat("Nudge distance", &nudgeDistance);
-	hotkeyButton("Nudge X Negative", HotkeyAction::ObjectEdit_NudgeXNeg);
-	ImGui::SameLine();
-	hotkeyButton("Nudge X Positive", HotkeyAction::ObjectEdit_NudgeXPos);
-	hotkeyButton("Nudge Y Negative", HotkeyAction::ObjectEdit_NudgeYNeg);
-	ImGui::SameLine();
-	hotkeyButton("Nudge Y Positive", HotkeyAction::ObjectEdit_NudgeYPos);
-	hotkeyButton("Nudge Z Negative", HotkeyAction::ObjectEdit_NudgeZNeg);
-	ImGui::SameLine();
-	hotkeyButton("Nudge Z Positive", HotkeyAction::ObjectEdit_NudgeZPos);
-
-	if (activeMapView)
+	if (UnityUI::sectionHeader("Clipboard & Actions", true))
 	{
-		if (toolBarToggleButton("localglobal", activeMapView->pivotPoint == MapView::PivotPoint::Local ? ICON_PIVOT_ROT_LOCAL : ICON_PIVOT_ROT_GLOBAL, false, "Changes the pivot point for rotations", config.toolbarButtonsObjectEdit))
-		{
-			if (activeMapView->pivotPoint == MapView::PivotPoint::Local)
-				activeMapView->pivotPoint = MapView::PivotPoint::GroupCenter;
-			else
-				activeMapView->pivotPoint = MapView::PivotPoint::Local;
-		}
+		hotkeyButton("Copy", HotkeyAction::Global_Copy);
+		ImGui::SameLine();
+		hotkeyButton("Paste", HotkeyAction::Global_Paste);
+		ImGui::SameLine();
+		hotkeyButton("Delete", HotkeyAction::ObjectEdit_Delete);
+		hotkeyButton("Create Prefab", HotkeyAction::ObjectEdit_CreatePrefab);
+		ImGui::SameLine();
+		hotkeyButton("Focus", HotkeyAction::ObjectEdit_FocusOnSelection);
+		ImGui::Spacing();
 	}
-	ImGui::Checkbox("Use gridsize for nudge distance", &useGridForNudge);
-	if (!useGridForNudge)
-		ImGui::InputFloat("Rotate distance", &rotateDistance);
-	hotkeyButton("Rotate X Negative", HotkeyAction::ObjectEdit_RotXNeg);
-	ImGui::SameLine();
-	hotkeyButton("Rotate X Positive", HotkeyAction::ObjectEdit_RotXPos);
-	hotkeyButton("Rotate Y Negative", HotkeyAction::ObjectEdit_RotYNeg);
-	ImGui::SameLine();
-	hotkeyButton("Rotate Y Positive", HotkeyAction::ObjectEdit_RotYPos);
-	hotkeyButton("Rotate Z Negative", HotkeyAction::ObjectEdit_RotZNeg);
-	ImGui::SameLine();
-	hotkeyButton("Rotate Z Positive", HotkeyAction::ObjectEdit_RotZPos);
 
-	hotkeyButton("Randomize X rotation", HotkeyAction::ObjectEdit_RandomXRotation);
-	hotkeyButton("Randomize Y rotation", HotkeyAction::ObjectEdit_RandomYRotation);
-	hotkeyButton("Randomize Z rotation", HotkeyAction::ObjectEdit_RandomZRotation);
+	if (UnityUI::sectionHeader("Flip & Scale", true))
+	{
+		hotkeyButton("Flip H", HotkeyAction::ObjectEdit_FlipHorizontal);
+		ImGui::SameLine();
+		hotkeyButton("Flip V", HotkeyAction::ObjectEdit_FlipVertical);
 
+		hotkeyButton("Inv Scale X", HotkeyAction::ObjectEdit_InvertScaleX);
+		ImGui::SameLine();
+		hotkeyButton("Inv Scale Y", HotkeyAction::ObjectEdit_InvertScaleY);
+		ImGui::SameLine();
+		hotkeyButton("Inv Scale Z", HotkeyAction::ObjectEdit_InvertScaleZ);
+		ImGui::Spacing();
+	}
+
+	if (UnityUI::sectionHeader("Nudge & Rotate", true))
+	{
+		if (activeMapView)
+		{
+			if (toolBarToggleButton("localglobal", activeMapView->pivotPoint == MapView::PivotPoint::Local ? ICON_PIVOT_ROT_LOCAL : ICON_PIVOT_ROT_GLOBAL, false, "Toggle pivot point (Local / Group Center)", config.toolbarButtonsObjectEdit))
+			{
+				if (activeMapView->pivotPoint == MapView::PivotPoint::Local)
+					activeMapView->pivotPoint = MapView::PivotPoint::GroupCenter;
+				else
+					activeMapView->pivotPoint = MapView::PivotPoint::Local;
+			}
+			ImGui::SameLine();
+			ImGui::TextDisabled(activeMapView->pivotPoint == MapView::PivotPoint::Local ? "Pivot: Local" : "Pivot: Group Center");
+		}
+
+		ImGui::Checkbox("Use Grid Size for Nudge / Rotate", &useGridForNudge);
+		if (!useGridForNudge)
+		{
+			ImGui::InputFloat("Nudge Step", &nudgeDistance);
+			ImGui::InputFloat("Rotate Step", &rotateDistance);
+		}
+
+		ImGui::TextDisabled("Nudge");
+		hotkeyButton("X-##nudge", HotkeyAction::ObjectEdit_NudgeXNeg);
+		ImGui::SameLine();
+		hotkeyButton("X+##nudge", HotkeyAction::ObjectEdit_NudgeXPos);
+		ImGui::SameLine();
+		hotkeyButton("Y-##nudge", HotkeyAction::ObjectEdit_NudgeYNeg);
+		ImGui::SameLine();
+		hotkeyButton("Y+##nudge", HotkeyAction::ObjectEdit_NudgeYPos);
+		ImGui::SameLine();
+		hotkeyButton("Z-##nudge", HotkeyAction::ObjectEdit_NudgeZNeg);
+		ImGui::SameLine();
+		hotkeyButton("Z+##nudge", HotkeyAction::ObjectEdit_NudgeZPos);
+
+		ImGui::TextDisabled("Rotate");
+		hotkeyButton("X-##rot", HotkeyAction::ObjectEdit_RotXNeg);
+		ImGui::SameLine();
+		hotkeyButton("X+##rot", HotkeyAction::ObjectEdit_RotXPos);
+		ImGui::SameLine();
+		hotkeyButton("Y-##rot", HotkeyAction::ObjectEdit_RotYNeg);
+		ImGui::SameLine();
+		hotkeyButton("Y+##rot", HotkeyAction::ObjectEdit_RotYPos);
+		ImGui::SameLine();
+		hotkeyButton("Z-##rot", HotkeyAction::ObjectEdit_RotZNeg);
+		ImGui::SameLine();
+		hotkeyButton("Z+##rot", HotkeyAction::ObjectEdit_RotZPos);
+		ImGui::Spacing();
+	}
+
+	if (UnityUI::sectionHeader("Randomize Rotation", false))
+	{
+		hotkeyButton("Randomize X", HotkeyAction::ObjectEdit_RandomXRotation);
+		ImGui::SameLine();
+		hotkeyButton("Randomize Y", HotkeyAction::ObjectEdit_RandomYRotation);
+		ImGui::SameLine();
+		hotkeyButton("Randomize Z", HotkeyAction::ObjectEdit_RandomZRotation);
+		ImGui::Spacing();
+	}
 
 	ImGui::End();
 }

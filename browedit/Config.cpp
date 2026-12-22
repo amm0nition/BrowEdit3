@@ -8,6 +8,9 @@
 #include <misc/cpp/imgui_stdlib.h>
 #include <json.hpp>
 #include <browedit/BrowEdit.h>
+#include <browedit/Map.h>
+#include <browedit/Node.h>
+#include <browedit/components/Rsw.h>
 #include <browedit/util/FileIO.h>
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <glfw/glfw3.h>
@@ -48,197 +51,299 @@ std::string Config::isValid() const
 bool Config::showWindow(BrowEdit* browEdit)
 {
 	bool close = false;
-	static bool showStyleEditor = false;
-	if (ImGui::Begin("Configuration", 0, ImGuiWindowFlags_NoCollapse))
+	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	ImGui::SetNextWindowSize(ImVec2(620, 680), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSizeConstraints(ImVec2(480, 460), ImVec2(1100, 960));
+
+	if (ImGui::Begin("Preferences", 0, ImGuiWindowFlags_NoCollapse))
 	{
 		std::string error = isValid();
 		if (error != "")
 		{
-			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0, 0, 1));
-			ImGui::Text(error.c_str());
+			ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.45f, 0.16f, 0.16f, 0.85f));
+			ImGui::BeginChild("##ConfigError", ImVec2(0, ImGui::GetTextLineHeightWithSpacing() + 10.0f), true, ImGuiWindowFlags_NoScrollbar);
+			ImGui::TextColored(ImVec4(1.0f, 0.82f, 0.82f, 1.0f), "%s", error.c_str());
+			ImGui::EndChild();
 			ImGui::PopStyleColor();
+			ImGui::Spacing();
 		}
 
-		ImGui::Text("RO Path");
-		ImGui::InputText("##RO Path", &ropath);
-		ImGui::SameLine();
-		if (ImGui::Button("Browse##rodir"))
+		const float footerHeight = ImGui::GetFrameHeightWithSpacing() + 12.0f;
+		if (ImGui::BeginChild("##ConfigBody", ImVec2(0, -footerHeight), false))
 		{
-			auto path = util::SelectPathDialog(util::utf8_to_iso_8859_1(ropath));
-			if (!path.empty()) ropath = util::iso_8859_1_to_utf8(path);
-		}
-		ImGui::Text("GRF Files");
-		if(ImGui::BeginListBox("##GRFs"))
-		{
-			for (int i = 0; i < grfs.size(); i++)
+			if (UnityUI::sectionHeader("Paths & GRF Archives", true))
 			{
-				ImGui::PushID(i);
-				ImGui::InputText("##", &grfs[i]);
+				ImGui::TextDisabled("RO Path");
+				ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 76.0f);
+				ImGui::InputText("##RO Path", &ropath);
 				ImGui::SameLine();
-				if (ImGui::Button("Browse##grf"))
+				if (ImGui::Button("Browse##rodir", ImVec2(70, 0)))
 				{
-					std::string initial = util::utf8_to_iso_8859_1(grfs[i]);
+					auto path = util::SelectPathDialog(util::utf8_to_iso_8859_1(ropath));
+					if (!path.empty()) ropath = util::iso_8859_1_to_utf8(path);
+				}
+
+				ImGui::Spacing();
+				ImGui::TextDisabled("GRF Files");
+				if (ImGui::BeginListBox("##GRFs", ImVec2(ImGui::GetContentRegionAvail().x, 120)))
+				{
+					for (int i = 0; i < grfs.size(); i++)
+					{
+						ImGui::PushID(i);
+						ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 210.0f);
+						ImGui::InputText("##", &grfs[i]);
+						ImGui::SameLine();
+						if (ImGui::Button("Browse##grf"))
+						{
+							std::string initial = util::utf8_to_iso_8859_1(grfs[i]);
+							if (initial.find(":") == std::string::npos)
+								initial = std::filesystem::current_path().string() + "\\" + initial;
+
+							if (!std::filesystem::is_regular_file(initial))
+								initial = "";
+
+							auto path = util::SelectFileDialog(initial, "All\0*.*\0GRF files\0*.grf\0");
+							if (!path.empty()) grfs[i] = util::iso_8859_1_to_utf8(path);
+						}
+						ImGui::SameLine();
+						if (ImGui::Button("Up"))
+						{
+							if (i > 0)
+								std::swap(grfs[i], grfs[i - 1]);
+						}
+						ImGui::SameLine();
+						if (ImGui::Button("Down"))
+						{
+							if (i < grfs.size() - 1)
+								std::swap(grfs[i], grfs[i + 1]);
+						}
+						ImGui::SameLine();
+						if (ImGui::Button("Remove"))
+						{
+							grfs.erase(grfs.begin() + i);
+							i--;
+							ImGui::PopID();
+							continue;
+						}
+						ImGui::PopID();
+					}
+					ImGui::EndListBox();
+				}
+				if (ImGui::Button("Add GRF"))
+				{
+					grfs.push_back(ropath + "data.grf");
+				}
+				ImGui::Spacing();
+			}
+
+			if (UnityUI::sectionHeader("Viewport & Camera", true))
+			{
+				ImGui::DragFloat("Field of View", &fov, 0.1f, 1.0f, 180.0f);
+				ImGui::DragFloat("Camera Mouse Speed", &cameraMouseSpeed, 0.05f, 0.01f, 3.0f);
+				ImGui::Checkbox("Camera Smoothing", &cameraSmoothing);
+				ImGui::ColorEdit3("Background Color", glm::value_ptr(backgroundColor));
+				ImGui::ColorEdit3("Wall Edit Selection Color", glm::value_ptr(wallEditSelectionColor));
+				ImGui::ColorEdit3("Wall Edit Highlight Color", glm::value_ptr(wallEditHighlightColor));
+				ImGui::DragFloat2("Object Thumbnail Size", &thumbnailSize.x, 1, 32, 512);
+				ImGui::Checkbox("Close Object Picker on Add", &closeObjectWindowOnAdd);
+				ImGui::Spacing();
+			}
+
+			if (UnityUI::sectionHeader("Toolbar", false))
+			{
+				ImGui::DragFloat("Button Size", &toolbarButtonSize, 1, 16, 64);
+				ImGui::ColorEdit4("Button Tint", &toolbarButtonTint.x);
+				ImGui::ColorEdit4("View Buttons", &toolbarButtonsViewOptions.x);
+				ImGui::ColorEdit4("Height Edit", &toolbarButtonsHeightEdit.x);
+				ImGui::ColorEdit4("Texture Edit", &toolbarButtonsTextureEdit.x);
+				ImGui::ColorEdit4("Object Edit", &toolbarButtonsObjectEdit.x);
+				ImGui::ColorEdit4("Wall Edit", &toolbarButtonsWallEdit.x);
+				ImGui::ColorEdit4("GAT Edit", &toolbarButtonsGatEdit.x);
+				ImGui::Spacing();
+			}
+
+			if (UnityUI::sectionHeader("Editor & Saving", true))
+			{
+				std::string editModes = "";
+				for (auto e : magic_enum::enum_entries<BrowEdit::EditMode>())
+					editModes += std::string(e.second) + '\0';
+
+				ImGui::Combo("Default Edit Mode", &defaultEditMode, editModes.c_str());
+				ImGui::Combo("Text Encoding", &encoding, "UTF-8 (Default)\0CP-949 (Korean)\0");
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("Switch between UTF-8 and CP-949 (Korean) for GRF/file names and search.");
+				ImGui::InputInt("Lightmapper Threads", &lightmapperThreadCount);
+				if (lightmapperThreadCount < 0)
+					lightmapperThreadCount = 0;
+				if (lightmapperThreadCount > 50)
+					lightmapperThreadCount = 50;
+
+				ImGui::Checkbox("Start Maximized", &startMaximizedWindow);
+				ImGui::Checkbox("Create Map Backup on Save", &backup);
+				ImGui::Checkbox("Recalculate Quadtree on Save", &recalculateQuadtreeOnSave);
+				ImGui::Spacing();
+			}
+
+			if (UnityUI::sectionHeader("Grid Snapping", false))
+			{
+				ImGui::TextDisabled("Translate Grid Sizes");
+				if (ImGui::BeginListBox("##TranslateGridSizes", ImVec2(ImGui::GetContentRegionAvail().x, 96)))
+				{
+					for (int i = 0; i < translateGridSizes.size(); i++)
+					{
+						ImGui::PushID(i);
+						ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 36.0f);
+						ImGui::InputFloat("##", &translateGridSizes[i]);
+						ImGui::SameLine();
+						if (ImGui::Button("-", ImVec2(28, 0)))
+						{
+							translateGridSizes.erase(translateGridSizes.begin() + i);
+							i--;
+						}
+						ImGui::PopID();
+					}
+					ImGui::EndListBox();
+				}
+				if (ImGui::Button("+ Add Translate Size##Translate"))
+					translateGridSizes.push_back(1);
+
+				ImGui::Spacing();
+				ImGui::TextDisabled("Rotate Grid Sizes");
+				if (ImGui::BeginListBox("##RotateGridSizes", ImVec2(ImGui::GetContentRegionAvail().x, 96)))
+				{
+					for (int i = 0; i < rotateGridSizes.size(); i++)
+					{
+						ImGui::PushID(i);
+						ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 36.0f);
+						ImGui::InputFloat("##", &rotateGridSizes[i]);
+						ImGui::SameLine();
+						if (ImGui::Button("-", ImVec2(28, 0)))
+						{
+							rotateGridSizes.erase(rotateGridSizes.begin() + i);
+							i--;
+						}
+						ImGui::PopID();
+					}
+					ImGui::EndListBox();
+				}
+				if (ImGui::Button("+ Add Rotate Size##Rotate"))
+					rotateGridSizes.push_back(1);
+				ImGui::Spacing();
+			}
+
+			if (UnityUI::sectionHeader("External Tools", false))
+			{
+				ImGui::TextDisabled("GRF Editor Path");
+				ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 76.0f);
+				ImGui::InputText("##grfEditorPath", &grfEditorPath);
+				ImGui::SameLine();
+				if (ImGui::Button("Browse##grfeditor", ImVec2(70, 0)))
+				{
+					std::string initial = util::utf8_to_iso_8859_1(grfEditorPath);
+					if (initial == "")
+						initial = "c:\\Program Files (x86)\\GRF Editor\\";
+
+					auto path = util::SelectPathDialog(initial, "Select your GRF editor path (not data)");
+					if (!path.empty()) grfEditorPath = util::iso_8859_1_to_utf8(path);
+				}
+
+				ImGui::TextDisabled("FFmpeg Path");
+				ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 76.0f);
+				ImGui::InputText("##ffmpegPath", &ffmpegPath);
+				ImGui::SameLine();
+				if (ImGui::Button("Browse##ffmpegPath", ImVec2(70, 0)))
+				{
+					std::string initial = util::utf8_to_iso_8859_1(ffmpegPath);
 					if (initial.find(":") == std::string::npos)
 						initial = std::filesystem::current_path().string() + "\\" + initial;
 
 					if (!std::filesystem::is_regular_file(initial))
 						initial = "";
 
-					auto path = util::SelectFileDialog(initial, "All\0*.*\0GRF files\0*.grf\0");
-					if (!path.empty()) grfs[i] = util::iso_8859_1_to_utf8(path);
+					auto path = util::SelectFileDialog(initial, "ffmpeg\0ffmpeg.exe\0All Files\0*.*\0");
+					if (!path.empty()) ffmpegPath = util::iso_8859_1_to_utf8(path);
 				}
-				ImGui::SameLine();
-				if (ImGui::Button("Remove"))
-				{
-					grfs.erase(grfs.begin() + i);
-					i--;
-					ImGui::PopID();
-					continue;
-				}
-				ImGui::SameLine();
-				if (ImGui::Button("Up"))
-				{
-					if (i > 0)
-						std::swap(grfs[i], grfs[i - 1]);
-				}
-				ImGui::SameLine();
-				if (ImGui::Button("Down"))
-				{
-					if (i < grfs.size() - 1)
-						std::swap(grfs[i], grfs[i + 1]);
-				}
-				ImGui::PopID();
+				ImGui::Spacing();
 			}
-			ImGui::EndListBox();
 		}
-		ImGui::SameLine();
-		if (ImGui::Button("Add"))
-		{
-			grfs.push_back(ropath + "data.grf");
-		}
+		ImGui::EndChild();
 
-		ImGui::DragFloat("Field of View", &fov, 0.1f, 1.0f, 180.0f);
-		ImGui::DragFloat("Camera Mouse Speed", &cameraMouseSpeed, 0.05f, 0.01f, 3.0f);
-		ImGui::Checkbox("Camera Smoothing", &cameraSmoothing);
-
-		if (ImGui::Combo("Skin", &style, "Dark\0Light\0Classic\0Tarq\0Mina's Hot Fudge 1.2\0"))
-		{
-			setStyle(style);
-		}
-		if (ImGui::Button("Style editor"))
-			showStyleEditor = !showStyleEditor;
-
-		ImGui::ColorEdit3("Background Color", glm::value_ptr(backgroundColor));
-		ImGui::ColorEdit3("Wall Edit Selection Color", glm::value_ptr(wallEditSelectionColor));
-		ImGui::ColorEdit3("Wall Edit Highlight Color", glm::value_ptr(wallEditHighlightColor));
-		ImGui::DragFloat2 ("Object Window thumbnail size", &thumbnailSize.x, 1, 32, 512);
-		ImGui::Checkbox("Close object window when adding a model", &closeObjectWindowOnAdd);
-		ImGui::DragFloat("Toolbar Button Size", &toolbarButtonSize, 1, 1, 100);
-		ImGui::ColorEdit4("Toolbar Button Tint", &toolbarButtonTint.x);
-		ImGui::ColorEdit4("Toolbar View Buttons", &toolbarButtonsViewOptions.x);
-		ImGui::ColorEdit4("Toolbar Height Edit", &toolbarButtonsHeightEdit.x);
-		ImGui::ColorEdit4("Toolbar Texture Edit", &toolbarButtonsTextureEdit.x);
-		ImGui::ColorEdit4("Toolbar Object Edit", &toolbarButtonsObjectEdit.x);
-		ImGui::ColorEdit4("Toolbar Wall Edit", &toolbarButtonsWallEdit.x);
-		ImGui::ColorEdit4("Toolbar Gat Edit", &toolbarButtonsGatEdit.x);
-		ImGui::InputInt("Lightmapper threadcount", &lightmapperThreadCount);
-		if (lightmapperThreadCount < 0)
-			lightmapperThreadCount = 0;
-		if (lightmapperThreadCount > 50)
-			lightmapperThreadCount = 50;
-
-		std::string editModes = "";
-		for (auto e : magic_enum::enum_entries<BrowEdit::EditMode>())
-		{
-			editModes += std::string(e.second) + '\0';
-		}
-
-		ImGui::Combo("Default Editmode", &defaultEditMode, editModes.c_str());
-
-		ImGui::Checkbox("Start in maximized window", &startMaximizedWindow);
-		ImGui::Checkbox("Save a backup of maps when saving", &backup);
-		ImGui::Checkbox("Recalculate quadtree on save", &recalculateQuadtreeOnSave);
-
-		ImGui::Text("Grid Sizes");
-		if (ImGui::BeginListBox("Translate Grid Sizes"))
-		{
-			for (int i = 0; i < translateGridSizes.size(); i++)
-			{
-				ImGui::PushID(i);
-				ImGui::InputFloat("##", &translateGridSizes[i]);
-				ImGui::SameLine();
-				if (ImGui::Button("-"))
-				{
-					translateGridSizes.erase(translateGridSizes.begin() + i);
-					i--;
-				}
-				ImGui::PopID();
-			}
-			ImGui::EndListBox();
-		}
-		if (ImGui::Button("+##Translate"))
-			translateGridSizes.push_back(1);
-
-		if (ImGui::BeginListBox("Rotate Grid Sizes"))
-		{
-			for (int i = 0; i < rotateGridSizes.size(); i++)
-			{
-				ImGui::PushID(i);
-				ImGui::InputFloat("##", &rotateGridSizes[i]);
-				ImGui::SameLine();
-				if (ImGui::Button("-"))
-				{
-					rotateGridSizes.erase(rotateGridSizes.begin() + i);
-					i--;
-				}
-				ImGui::PopID();
-			}
-			ImGui::EndListBox();
-		}
-		if (ImGui::Button("+##Rotate"))
-			rotateGridSizes.push_back(1);
-
-
-		ImGui::InputText("GRF Editor path", &grfEditorPath);
-		ImGui::SameLine();
-		if (ImGui::Button("Browse##grfeditor"))
-		{
-			std::string initial = util::utf8_to_iso_8859_1(grfEditorPath);
-			if (initial == "")
-				initial = "c:\\Program Files (x86)\\GRF Editor\\";
-
-			auto path = util::SelectPathDialog(initial, "Select your GRF editor path (not data)");
-			if (!path.empty()) grfEditorPath = util::iso_8859_1_to_utf8(path);
-		}
-
-		ImGui::InputText("ffmpeg path", &ffmpegPath);
-		ImGui::SameLine();
-		if (ImGui::Button("Browse##ffmpegPath"))
-		{
-			std::string initial = util::utf8_to_iso_8859_1(ffmpegPath);
-			if (initial.find(":") == std::string::npos)
-				initial = std::filesystem::current_path().string() + "\\" + initial;
-
-			if (!std::filesystem::is_regular_file(initial))
-				initial = "";
-
-			auto path = util::SelectFileDialog(initial, "ffmpeg\0ffmpeg.exe\0All Files\0*.*\0");
-			if (!path.empty()) ffmpegPath = util::iso_8859_1_to_utf8(path);
-		}
-
-		if (ImGui::Button("Save"))
+		ImGui::Separator();
+		ImGui::Spacing();
+		const float buttonWidth = 84.0f;
+		ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - (buttonWidth * 2.0f + ImGui::GetStyle().ItemSpacing.x));
+		if (ImGui::Button("Save", ImVec2(buttonWidth, 0)))
 		{
 			if (isValid() == "")
 			{
+				bool oldCp949 = util::useCp949Encoding;
+				bool newCp949 = (encoding == 1);
+				bool encodingChanged = (oldCp949 != newCp949);
+				util::useCp949Encoding = newCp949;
 				save();
 				close = true;
 
 				browEdit->windowData.objectWindowSelectedTreeNode = nullptr;
+				browEdit->windowData.textureManageWindowSelectedTreeNode = nullptr;
 				setupFileIO();
+
+				if (encodingChanged)
+				{
+					auto reencodeString = [&](std::string& s)
+					{
+						if (s.empty())
+							return;
+						util::useCp949Encoding = oldCp949;
+						std::string raw = util::utf8_to_iso_8859_1(s);
+						util::useCp949Encoding = newCp949;
+						s = util::iso_8859_1_to_utf8(raw);
+					};
+
+					auto reencodeNode = [&](Node* n, Node* root)
+					{
+						if (n != root)
+							reencodeString(n->name);
+						if (auto m = n->getComponent<RswModel>())
+						{
+							reencodeString(m->fileName);
+							reencodeString(m->objectName);
+						}
+						if (auto snd = n->getComponent<RswSound>())
+							reencodeString(snd->fileName);
+						if (auto lub = n->getComponent<LubEffect>())
+							reencodeString(lub->texture);
+						if (auto lubW = n->getComponent<LubWindEffect>())
+							reencodeString(lubW->texture);
+						if (auto str = n->getComponent<StrEffect>())
+							reencodeString(str->str);
+					};
+
+					for (auto* map : browEdit->maps)
+					{
+						if (!map || !map->rootNode)
+							continue;
+						map->rootNode->traverse([&](Node* n) {
+							reencodeNode(n, map->rootNode);
+						});
+					}
+					for (auto& pair : browEdit->newNodes)
+					{
+						if (pair.first)
+							pair.first->traverse([&](Node* n) {
+								reencodeNode(n, nullptr);
+							});
+					}
+
+					browEdit->tagListReverse.clear();
+					for (auto& tag : browEdit->tagList)
+						for (const auto& t : tag.second)
+							browEdit->tagListReverse[util::tolower(util::utf8_to_iso_8859_1(t))].push_back(util::utf8_to_iso_8859_1(tag.first));
+				}
 			}
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel"))
+		if (ImGui::Button("Cancel", ImVec2(buttonWidth, 0)))
 		{
 			browEdit->configBegin();
 			if (isValid() == "")
@@ -247,12 +352,8 @@ bool Config::showWindow(BrowEdit* browEdit)
 				browEdit->windowData.objectWindowSelectedTreeNode = nullptr;
 			}
 		}
-
 	}
 	ImGui::End();
-
-	if(showStyleEditor)
-		ImGui::ShowStyleEditor();
 
 	return close;
 }
@@ -275,139 +376,9 @@ void Config::setupFileIO()
 }
 
 
-void Config::setStyle(int style)
+void Config::setStyle()
 {
-
-	ImVec4* colors = ImGui::GetStyle().Colors;
-	switch (style)
-	{
-	case 0: ImGui::StyleColorsDark(); break;
-	case 1: ImGui::StyleColorsLight(); break;
-	case 2: ImGui::StyleColorsClassic(); break;
-	case 3:
-		colors[ImGuiCol_Text] = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
-		colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
-		colors[ImGuiCol_WindowBg] = ImVec4(0.13f, 0.13f, 0.13f, 0.94f);
-		colors[ImGuiCol_ChildBg] = ImVec4(0.12f, 0.12f, 0.12f, 0.00f);
-		colors[ImGuiCol_PopupBg] = ImVec4(0.15f, 0.15f, 0.15f, 0.94f);
-		colors[ImGuiCol_Border] = ImVec4(0.43f, 0.43f, 0.50f, 0.25f);
-		colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-		colors[ImGuiCol_FrameBg] = ImVec4(0.14f, 0.14f, 0.14f, 0.54f);
-		colors[ImGuiCol_FrameBgHovered] = ImVec4(0.94f, 0.55f, 0.23f, 0.32f);
-		colors[ImGuiCol_FrameBgActive] = ImVec4(0.94f, 0.55f, 0.23f, 0.65f);
-		colors[ImGuiCol_TitleBg] = ImVec4(0.19f, 0.19f, 0.19f, 1.00f);
-		colors[ImGuiCol_TitleBgActive] = ImVec4(0.19f, 0.19f, 0.19f, 1.00f);
-		colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.00f, 0.00f, 0.00f, 0.51f);
-		colors[ImGuiCol_MenuBarBg] = ImVec4(0.22f, 0.22f, 0.22f, 1.00f);
-		colors[ImGuiCol_ScrollbarBg] = ImVec4(0.10f, 0.10f, 0.10f, 0.53f);
-		colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.22f, 0.22f, 0.22f, 1.00f);
-		colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.41f, 0.41f, 0.41f, 1.00f);
-		colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.51f, 0.51f, 0.51f, 1.00f);
-		colors[ImGuiCol_CheckMark] = ImVec4(0.98f, 0.62f, 0.31f, 1.00f);
-		colors[ImGuiCol_SliderGrab] = ImVec4(1.00f, 0.56f, 0.24f, 1.00f);
-		colors[ImGuiCol_SliderGrabActive] = ImVec4(0.98f, 0.62f, 0.31f, 1.00f);
-		colors[ImGuiCol_Button] = ImVec4(1.00f, 0.56f, 0.24f, 0.58f);
-		colors[ImGuiCol_ButtonHovered] = ImVec4(0.98f, 0.56f, 0.21f, 1.00f);
-		colors[ImGuiCol_ButtonActive] = ImVec4(0.98f, 0.56f, 0.22f, 1.00f);
-		colors[ImGuiCol_Header] = ImVec4(1.00f, 0.56f, 0.24f, 1.00f);
-		colors[ImGuiCol_HeaderHovered] = ImVec4(1.00f, 0.56f, 0.24f, 1.00f);
-		colors[ImGuiCol_HeaderActive] = ImVec4(1.00f, 0.56f, 0.24f, 1.00f);
-		colors[ImGuiCol_Separator] = ImVec4(0.25f, 0.25f, 0.25f, 0.50f);
-		colors[ImGuiCol_SeparatorHovered] = ImVec4(0.25f, 0.25f, 0.25f, 0.50f);
-		colors[ImGuiCol_SeparatorActive] = ImVec4(0.25f, 0.25f, 0.25f, 0.50f);
-		colors[ImGuiCol_ResizeGrip] = ImVec4(0.98f, 0.62f, 0.31f, 1.00f);
-		colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.98f, 0.56f, 0.22f, 1.00f);
-		colors[ImGuiCol_ResizeGripActive] = ImVec4(0.98f, 0.62f, 0.31f, 1.00f);
-		colors[ImGuiCol_Tab] = ImVec4(0.94f, 0.55f, 0.23f, 0.54f);
-		colors[ImGuiCol_TabHovered] = ImVec4(0.98f, 0.56f, 0.22f, 1.00f);
-		colors[ImGuiCol_TabActive] = ImVec4(1.00f, 0.56f, 0.24f, 0.74f);
-		colors[ImGuiCol_TabUnfocused] = ImVec4(0.29f, 0.16f, 0.05f, 1.00f);
-		colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.77f, 0.48f, 0.24f, 1.00f);
-		colors[ImGuiCol_DockingPreview] = ImVec4(0.94f, 0.55f, 0.23f, 1.00f);
-		colors[ImGuiCol_DockingEmptyBg] = ImVec4(0.20f, 0.20f, 0.20f, 1.00f);
-		colors[ImGuiCol_PlotLines] = ImVec4(0.61f, 0.61f, 0.61f, 1.00f);
-		colors[ImGuiCol_PlotLinesHovered] = ImVec4(1.00f, 0.43f, 0.35f, 1.00f);
-		colors[ImGuiCol_PlotHistogram] = ImVec4(0.90f, 0.70f, 0.00f, 1.00f);
-		colors[ImGuiCol_PlotHistogramHovered] = ImVec4(1.00f, 0.60f, 0.00f, 1.00f);
-		colors[ImGuiCol_TableHeaderBg] = ImVec4(0.19f, 0.19f, 0.20f, 1.00f);
-		colors[ImGuiCol_TableBorderStrong] = ImVec4(0.31f, 0.31f, 0.35f, 1.00f);
-		colors[ImGuiCol_TableBorderLight] = ImVec4(0.23f, 0.23f, 0.25f, 1.00f);
-		colors[ImGuiCol_TableRowBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-		colors[ImGuiCol_TableRowBgAlt] = ImVec4(1.00f, 1.00f, 1.00f, 0.06f);
-		colors[ImGuiCol_TextSelectedBg] = ImVec4(0.94f, 0.55f, 0.23f, 1.00f);
-		colors[ImGuiCol_DragDropTarget] = ImVec4(1.00f, 1.00f, 0.00f, 0.90f);
-		colors[ImGuiCol_NavHighlight] = ImVec4(0.94f, 0.55f, 0.23f, 1.00f);
-		colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
-		colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
-		colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.35f);
-		break;
-	case 4: //mina's hot fudge
-		colors[ImGuiCol_Text] = ImVec4(0.90f, 0.75f, 0.57f, 1.00f);
-		colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
-		colors[ImGuiCol_WindowBg] = ImVec4(0.17f, 0.10f, 0.08f, 0.94f);
-		colors[ImGuiCol_ChildBg] = ImVec4(0.17f, 0.10f, 0.08f, 0.94f);
-		colors[ImGuiCol_PopupBg] = ImVec4(0.17f, 0.10f, 0.08f, 0.94f);
-		colors[ImGuiCol_Border] = ImVec4(0.43f, 0.43f, 0.50f, 0.50f);
-		colors[ImGuiCol_BorderShadow] = ImVec4(0.17f, 0.10f, 0.08f, 0.94f);
-		colors[ImGuiCol_FrameBg] = ImVec4(0.48f, 0.30f, 0.16f, 0.54f);
-		colors[ImGuiCol_FrameBgHovered] = ImVec4(0.48f, 0.30f, 0.16f, 0.54f);
-		colors[ImGuiCol_FrameBgActive] = ImVec4(0.48f, 0.30f, 0.16f, 0.54f);
-		colors[ImGuiCol_TitleBg] = ImVec4(0.51f, 0.42f, 0.26f, 0.86f);
-		colors[ImGuiCol_TitleBgActive] = ImVec4(0.32f, 0.19f, 0.09f, 0.88f);
-		colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.17f, 0.10f, 0.08f, 0.94f);
-		colors[ImGuiCol_MenuBarBg] = ImVec4(0.27f, 0.27f, 0.27f, 1.00f);
-		colors[ImGuiCol_ScrollbarBg] = ImVec4(0.17f, 0.10f, 0.08f, 0.94f);
-		colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
-		colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.41f, 0.41f, 0.41f, 1.00f);
-		colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.51f, 0.51f, 0.51f, 1.00f);
-		colors[ImGuiCol_CheckMark] = ImVec4(0.76f, 0.41f, 0.17f, 0.86f);
-		colors[ImGuiCol_SliderGrab] = ImVec4(0.76f, 0.41f, 0.17f, 0.86f);
-		colors[ImGuiCol_SliderGrabActive] = ImVec4(0.76f, 0.41f, 0.17f, 0.86f);
-		colors[ImGuiCol_Button] = ImVec4(0.69f, 0.41f, 0.22f, 0.86f);
-		colors[ImGuiCol_ButtonHovered] = ImVec4(0.92f, 0.51f, 0.22f, 0.86f);
-		colors[ImGuiCol_ButtonActive] = ImVec4(0.81f, 0.47f, 0.23f, 0.86f);
-		colors[ImGuiCol_Header] = ImVec4(0.76f, 0.41f, 0.17f, 0.86f);
-		colors[ImGuiCol_HeaderHovered] = ImVec4(0.92f, 0.51f, 0.22f, 0.86f);
-		colors[ImGuiCol_HeaderActive] = ImVec4(0.92f, 0.51f, 0.22f, 0.86f);
-		colors[ImGuiCol_Separator] = ImVec4(0.43f, 0.43f, 0.50f, 0.50f);
-		colors[ImGuiCol_SeparatorHovered] = ImVec4(0.47f, 0.26f, 0.13f, 0.86f);
-		colors[ImGuiCol_SeparatorActive] = ImVec4(0.47f, 0.26f, 0.13f, 0.86f);
-		colors[ImGuiCol_ResizeGrip] = ImVec4(0.58f, 0.33f, 0.18f, 0.86f);
-		colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.58f, 0.33f, 0.18f, 0.86f);
-		colors[ImGuiCol_ResizeGripActive] = ImVec4(0.58f, 0.33f, 0.18f, 0.86f);
-		colors[ImGuiCol_Tab] = ImVec4(0.28f, 0.18f, 0.11f, 0.97f);
-		colors[ImGuiCol_TabHovered] = ImVec4(0.58f, 0.33f, 0.18f, 0.86f);
-		colors[ImGuiCol_TabActive] = ImVec4(0.47f, 0.26f, 0.13f, 0.86f);
-		colors[ImGuiCol_TabUnfocused] = ImVec4(0.15f, 0.10f, 0.07f, 0.97f);
-		colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.47f, 0.26f, 0.13f, 0.86f);
-		colors[ImGuiCol_DockingPreview] = ImVec4(0.58f, 0.33f, 0.18f, 0.86f);
-		colors[ImGuiCol_DockingEmptyBg] = ImVec4(0.20f, 0.20f, 0.20f, 1.00f);
-		colors[ImGuiCol_PlotLines] = ImVec4(0.61f, 0.61f, 0.61f, 1.00f);
-		colors[ImGuiCol_PlotLinesHovered] = ImVec4(1.00f, 0.43f, 0.35f, 1.00f);
-		colors[ImGuiCol_PlotHistogram] = ImVec4(0.90f, 0.70f, 0.00f, 1.00f);
-		colors[ImGuiCol_PlotHistogramHovered] = ImVec4(1.00f, 0.60f, 0.00f, 1.00f);
-		colors[ImGuiCol_TableHeaderBg] = ImVec4(0.19f, 0.19f, 0.20f, 1.00f);
-		colors[ImGuiCol_TableBorderStrong] = ImVec4(0.31f, 0.31f, 0.35f, 1.00f);
-		colors[ImGuiCol_TableBorderLight] = ImVec4(0.23f, 0.23f, 0.25f, 1.00f);
-		colors[ImGuiCol_TableRowBg] = ImVec4(0.17f, 0.10f, 0.08f, 0.94f);
-		colors[ImGuiCol_TableRowBgAlt] = ImVec4(1.00f, 1.00f, 1.00f, 0.06f);
-		colors[ImGuiCol_TextSelectedBg] = ImVec4(0.58f, 0.33f, 0.18f, 0.86f);
-		colors[ImGuiCol_DragDropTarget] = ImVec4(1.00f, 1.00f, 0.00f, 0.90f);
-		colors[ImGuiCol_NavHighlight] = ImVec4(0.58f, 0.33f, 0.18f, 0.86f);
-		colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
-		colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
-		colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.35f);
-		{
-			ImGuiStyle& style = ImGui::GetStyle();
-			style.FrameRounding = 4;
-			style.GrabRounding = style.FrameRounding; // Make GrabRounding always the same value as FrameRounding
-			style.WindowBorderSize = 1.0f;
-			style.FrameBorderSize = 0.0f;
-			style.PopupBorderSize = 1.0f;
-		}
-
-		break;
-	}
+	UnityUI::applyTheme();
 }
 
 void Config::defaultHotkeys()

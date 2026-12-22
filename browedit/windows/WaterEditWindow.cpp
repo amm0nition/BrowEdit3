@@ -32,11 +32,16 @@ void BrowEdit::showWaterEditWindow()
 
 	static bool showWaterOverlay = true;
 
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 180), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("Water Edit");
 
-	ImGui::Text("Water zones require GND version 0x108 or above");
-	ImGui::Checkbox("Show grid", &this->activeMapView->showWaterGrid);
-	ImGui::Checkbox("Show selected overlay", &this->activeMapView->showWaterSelectedOverlay);
+	if (UnityUI::sectionHeader("Overlay", true))
+	{
+		ImGui::TextDisabled("Water zones require GND version 0x108 or above");
+		ImGui::Checkbox("Show grid", &this->activeMapView->showWaterGrid);
+		ImGui::Checkbox("Show selected overlay", &this->activeMapView->showWaterSelectedOverlay);
+		ImGui::Spacing();
+	}
 
 	// Allow brushes in the future?
 	//if (ImGui::TreeNodeEx("Tool", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
@@ -51,7 +56,7 @@ void BrowEdit::showWaterEditWindow()
 	auto water = &rsw->water;
 	auto waterRenderer = rswNode->getComponent<WaterRenderer>();
 
-	if (ImGui::TreeNodeEx("Water", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+	if (UnityUI::sectionHeader("Water Properties", true))
 	{
 		if (gnd->version >= 0x108) {
 			if (util::DragInt(this, this->activeMapView->map, rswNode, "Split width", &water->splitWidth, 1, 1, gnd->width, "", [&](int* ptr, int startValue) {
@@ -152,8 +157,7 @@ void BrowEdit::showWaterEditWindow()
 			util::DragFloat(this, this->activeMapView->map, rswNode, "Wave Speed", &water->zones[0][0].waveSpeed, 0.1f, -100, 100);
 			util::DragFloat(this, this->activeMapView->map, rswNode, "Wave Pitch", &water->zones[0][0].wavePitch, 0.1f, -100, 100);
 		}
-
-		ImGui::TreePop();
+		ImGui::Spacing();
 	}
 
 	ImGui::End();

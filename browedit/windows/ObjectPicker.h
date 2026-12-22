@@ -26,8 +26,14 @@ public:
 
 	ImGuiStyle* style;
 	float window_visible_x2;
+	int lastItemCount = 0;
 
 	ObjectPicker(BrowEdit* browEdit);
+
+	float getTileSize() const;
+	bool isListView() const;
+	float getFooterHeight() const;
+	void drawViewFooter();
 
 	virtual void showWindow();
 	virtual bool beginShowWindow();

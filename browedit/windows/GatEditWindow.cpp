@@ -15,9 +15,11 @@ extern std::vector<std::vector<glm::vec3>> debugPoints;
 
 void BrowEdit::showGatWindow()
 {
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 220), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("Gat Edit");
 	if (!activeMapView)
 	{
+		UnityUI::emptyState("No map loaded");
 		ImGui::End();
 		return;
 	}
@@ -26,12 +28,12 @@ void BrowEdit::showGatWindow()
 	auto gat = map->rootNode->getComponent<Gat>();
 	auto gatRenderer = map->rootNode->getComponent<GatRenderer>();
 
-	ImGui::PushItemWidth(-200);
+	ImGui::PushItemWidth(-120);
 
 	if (windowData.gatEdit.doodle && heightDoodle)
 		windowData.gatEdit.doodle = false;
 
-	if (ImGui::TreeNodeEx("Tool", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+	if (UnityUI::sectionHeader("Tool", true))
 	{
 		ImGuiStyle& style = ImGui::GetStyle();
 		float window_visible_x2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
@@ -105,7 +107,7 @@ void BrowEdit::showGatWindow()
 			heightDoodle = false;
 			windowData.gatEdit.doodle = false;
 		}
-		ImGui::TreePop();
+		ImGui::Spacing();
 	}
 
 	if (!heightDoodle && !windowData.gatEdit.doodle)
@@ -168,7 +170,7 @@ void BrowEdit::showGatWindow()
 				windowData.gatEdit.doodleSize = glm::max(windowData.gatEdit.doodleSize - 1, 0);
 		}
 	}
-	if (ImGui::TreeNodeEx("Actions", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+	if (UnityUI::sectionHeader("Actions", true))
 	{
 		/*	ImGui::BeginGroup();
 			if (ImGui::Button("Smooth selection", ImVec2(ImGui::GetContentRegionAvailWidth() - 12 - config.toolbarButtonSize, 0)))
@@ -433,7 +435,7 @@ void BrowEdit::showGatWindow()
 			action->setNewHeights(gat, activeMapView->map->gatSelection);
 			activeMapView->map->doAction(action, this);
 		}
-		ImGui::TreePop();
+		ImGui::Spacing();
 	}
 
 	if (!heightDoodle)

@@ -19,6 +19,7 @@ void BrowEdit::showSkyMapEditWindow()
 	if (!activeMapView)
 		return;
 
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 200), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("SkyMap Edit Window");
 
 	auto map = activeMapView->map;
@@ -32,16 +33,20 @@ void BrowEdit::showSkyMapEditWindow()
 		return;
 	}
 
-	util::Checkbox(this, map, lubSkyMap->node, "Enabled (delete skymap if unchecked)", &lubSkyMap->isEnabled);
-	util::ColorEdit3(this, map, lubSkyMap->node, "Background", &lubSkyMap->BG_Color);
-	util::Checkbox(this, map, lubSkyMap->node, "BG_Fog", &lubSkyMap->BG_Fog);
-	
-	if (util::Checkbox(this, map, lubSkyMap->node, "Star effect", &lubSkyMap->Star_Effect)) {
-		skyMapRenderer->setDirty();
-		lubSkyMap->isEnabled = true;
+	if (UnityUI::sectionHeader("General", true))
+	{
+		util::Checkbox(this, map, lubSkyMap->node, "Enabled (delete skymap if unchecked)", &lubSkyMap->isEnabled);
+		util::ColorEdit3(this, map, lubSkyMap->node, "Background", &lubSkyMap->BG_Color);
+		util::Checkbox(this, map, lubSkyMap->node, "BG_Fog", &lubSkyMap->BG_Fog);
+		
+		if (util::Checkbox(this, map, lubSkyMap->node, "Star effect", &lubSkyMap->Star_Effect)) {
+			skyMapRenderer->setDirty();
+			lubSkyMap->isEnabled = true;
+		}
+		ImGui::Spacing();
 	}
 
-	if (ImGui::TreeNodeEx("Custom clouds", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+	if (UnityUI::sectionHeader("Custom Clouds", true))
 	{
 		for (int i = 0; i < lubSkyMap->clouds.size(); i++)
 		{
@@ -120,11 +125,10 @@ void BrowEdit::showSkyMapEditWindow()
 			map->doAction(new AddCustomCloudAction(cloud), this);
 			lubSkyMap->isEnabled = true;
 		}
-
-		ImGui::TreePop();
+		ImGui::Spacing();
 	}
 
-	if (ImGui::TreeNodeEx("Old clouds", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+	if (UnityUI::sectionHeader("Legacy Clouds", true))
 	{
 		for (int i = 0; i < lubSkyMap->oldClouds.size(); i++)
 		{
@@ -175,8 +179,7 @@ void BrowEdit::showSkyMapEditWindow()
 			map->doAction(new SkyMapOldCloudListChangedAction(oldValues, newValues), this);
 			lubSkyMap->isEnabled = true;
 		}
-
-		ImGui::TreePop();
+		ImGui::Spacing();
 	}
 
 	ImGui::End();

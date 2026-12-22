@@ -172,7 +172,8 @@ void RswEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 	if (rswEffects.size() == 0)
 		return;
 
-	ImGui::Text("Effect");
+	if (!UnityUI::sectionHeader("Effect", true))
+		return;
 	browEdit->activeMapView->map->beginGroupAction();
 	util::DragIntMulti<RswEffect>(browEdit, browEdit->activeMapView->map, rswEffects, "Type", [](RswEffect* e) {return &e->id; }, 1, 0, 500);
 	if (ImGui::IsItemDeactivatedAfterEdit())
@@ -258,7 +259,7 @@ void LubEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 		return;
 
 
-	ImGui::Text("Lub Effect");
+	bool open = UnityUI::sectionHeader("Lub Effect", true);
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
 	{
 		json clipboard;
@@ -290,6 +291,9 @@ void LubEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 		ImGui::EndPopup();
 	}
 	ImGui::PopID();
+
+	if (!open)
+		return;
 
 	if (browEdit->config.grfEditorPath == "")
 		ImGui::Text("Please set up grf editor to edit lub effects, then reload the map");
@@ -355,7 +359,7 @@ void LubWindEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>
 		return;
 
 
-	ImGui::Text("Lub Wind Effect");
+	bool open = UnityUI::sectionHeader("Lub Wind Effect", true);
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
 	{
 		json clipboard;
@@ -387,6 +391,9 @@ void LubWindEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>
 		ImGui::EndPopup();
 	}
 	ImGui::PopID();
+
+	if (!open)
+		return;
 
 	if (browEdit->config.grfEditorPath == "")
 		ImGui::Text("Please set up grf editor to edit lub effects, then reload the map");
@@ -433,7 +440,7 @@ void StrEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 	if (strEffects.size() == 0)
 		return;
 
-	ImGui::Text("Str Effect");
+	bool open = UnityUI::sectionHeader("Str Effect", true);
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
 	{
 		json clipboard;
@@ -465,6 +472,9 @@ void StrEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& no
 		ImGui::EndPopup();
 	}
 	ImGui::PopID();
+
+	if (!open)
+		return;
 
 	if (browEdit->config.grfEditorPath == "")
 		ImGui::Text("Please set up grf editor to edit str effects, then reload the map");
@@ -503,7 +513,7 @@ void EvilsPawEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*
 	if (lubEffects.size() == 0)
 		return;
 
-	ImGui::Text("EvilsPaw Effect");
+	bool open = UnityUI::sectionHeader("EvilsPaw Effect", true);
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
 	{
 		json clipboard;
@@ -535,6 +545,9 @@ void EvilsPawEffect::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*
 		ImGui::EndPopup();
 	}
 	ImGui::PopID();
+
+	if (!open)
+		return;
 
 	if (browEdit->config.grfEditorPath == "")
 		ImGui::Text("Please set up grf editor to edit str effects, then reload the map");

@@ -14,6 +14,8 @@ void BrowEdit::openWindow()
 	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
 	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 
+	ImGui::SetNextWindowSize(ImVec2(760, 540), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSizeConstraints(ImVec2(520, 380), ImVec2(1200, 900));
 	if (ImGui::BeginPopupModal("Open Map", 0, ImGuiWindowFlags_NoDocking))
 	{
 		/*if (ImGui::Button("Browse for file"))

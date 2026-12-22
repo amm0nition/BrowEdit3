@@ -42,13 +42,18 @@ void BrowEdit::showTextureBrushWindow()
 		}
 	}
 
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 220), ImVec2(FLT_MAX, FLT_MAX));
 	if (ImGui::Begin("Texture Brush Options"))
 	{
 		if (!activeMapView)
 		{
+			UnityUI::emptyState("No map loaded");
 			ImGui::End();
 			return;
 		}
+
+		if (UnityUI::sectionHeader("Tool", true))
+		{
 
 
 
@@ -88,6 +93,11 @@ void BrowEdit::showTextureBrushWindow()
 			if (toolBarToggleButton("AllHeight", ICON_SELECT_ALL_HEIGHT, selectTool == BrowEdit::SelectTool::AllHeight, "Select All (Height)", ImVec4(1, 1, 1, 1)))
 				selectTool = BrowEdit::SelectTool::AllHeight;
 		}
+		ImGui::Spacing();
+		}
+
+		if (UnityUI::sectionHeader("Texture & UV", true))
+		{
 
 		if (ImGui::BeginCombo("Texture", util::iso_8859_1_to_utf8(gnd->textures[activeMapView->textureSelected]->file).c_str(), ImGuiComboFlags_HeightLargest))
 		{
@@ -451,6 +461,11 @@ void BrowEdit::showTextureBrushWindow()
 
 			ImGui::SetCursorScreenPos(cursorPos);
 		}
+		ImGui::Spacing();
+		}
+
+		if (UnityUI::sectionHeader("Brush Settings", true))
+		{
 		
 
 
@@ -494,8 +509,8 @@ void BrowEdit::showTextureBrushWindow()
 		{
 			ImGui::InputInt2("Brush Offset", glm::value_ptr(textureFillOffset), 1);
 		}
-
-
-		ImGui::End();
+		ImGui::Spacing();
+		}
 	}
+	ImGui::End();
 }

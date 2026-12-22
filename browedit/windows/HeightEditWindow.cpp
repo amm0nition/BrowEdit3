@@ -23,17 +23,19 @@ GLint oldTextureId;
 void BrowEdit::showHeightWindow()
 {
 
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 220), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("Height Edit");
 	if (!activeMapView)
 	{
+		UnityUI::emptyState("No map loaded");
 		ImGui::End();
 		return;
 	}
 	auto gnd = activeMapView->map->rootNode->getComponent<Gnd>();
 	auto gndRenderer = activeMapView->map->rootNode->getComponent<GndRenderer>();
-	ImGui::PushItemWidth(-200);
+	ImGui::PushItemWidth(-120);
 
-	if (ImGui::TreeNodeEx("Tool", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+	if (UnityUI::sectionHeader("Tool", true))
 	{
 		toolBarToggleButton("Rectangle", ICON_SELECT_RECTANGLE, !heightDoodle && selectTool == BrowEdit::SelectTool::Rectangle, "Rectangle Select", HotkeyAction::HeightEdit_Rectangle, ImVec4(1, 1, 1, 1));
 		ImGui::SameLine();
@@ -48,12 +50,12 @@ void BrowEdit::showHeightWindow()
 		toolBarToggleButton("AllTex", ICON_SELECT_ALL_TEX, !heightDoodle && selectTool == BrowEdit::SelectTool::AllTex, "Select All (Texture)", HotkeyAction::HeightEdit_SelectAllTexture, ImVec4(1, 1, 1, 1));
 		ImGui::SameLine();
 		toolBarToggleButton("AllHeight", ICON_SELECT_ALL_HEIGHT, !heightDoodle && selectTool == BrowEdit::SelectTool::AllHeight, "Select All (Height)", HotkeyAction::HeightEdit_SelectAllHeight, ImVec4(1, 1, 1, 1));
-		ImGui::TreePop();
+		ImGui::Spacing();
 	}
 
 	if (!heightDoodle)
 	{
-		if (ImGui::TreeNodeEx("Selection Options", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+		if (UnityUI::sectionHeader("Selection Options", true))
 		{
 			toolBarToggleButton("TriangleSplit", windowData.heightEdit.splitTriangleFlip ? ICON_HEIGHT_SPLIT_1 : ICON_HEIGHT_SPLIT_2, &windowData.heightEdit.splitTriangleFlip, "Change the way quads are split into triangles");
 			ImGui::SameLine();
@@ -81,9 +83,9 @@ void BrowEdit::showHeightWindow()
 			if (ImGui::Button("Shrink selection", ImVec2(ImGui::GetContentRegionAvailWidth(), 0)))
 				activeMapView->map->shrinkTileSelection(this);
 
-			ImGui::TreePop();
+			ImGui::Spacing();
 		}
-		if (ImGui::TreeNodeEx("Actions", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+		if (UnityUI::sectionHeader("Actions", true))
 		{
 			ImGui::BeginGroup();
 			if (ImGui::Button("Smooth selection", ImVec2(ImGui::GetContentRegionAvailWidth() - 12 - config.toolbarButtonSize, 0)))
@@ -169,25 +171,22 @@ void BrowEdit::showHeightWindow()
 				windowData.cropWindowVisible = true;
 			}
 
-			ImGui::TreePop();
+			ImGui::Spacing();
 		}
 	}
 	else //heightDoodle
 	{
-		if (ImGui::TreeNodeEx("Brush Options", ImGuiTreeNodeFlags_DefaultOpen))
+		if (UnityUI::sectionHeader("Brush Options", true))
 		{
 			ImGui::DragInt("Brush Size", &windowData.heightEdit.doodleSize, 1.0f, 0, 10);
 			ImGui::DragFloat("Brush Hardness", &windowData.heightEdit.doodleHardness, 0.1f, 0.0f, 1.0f);
 			ImGui::DragFloat("Brush Speed", &windowData.heightEdit.doodleSpeed, 0.01f, 0, 1);
 
-			ImGui::TreePop();
 			if (ImGui::IsKeyPressed(GLFW_KEY_KP_ADD))
 				windowData.heightEdit.doodleSize++;
 			if (ImGui::IsKeyPressed(GLFW_KEY_KP_SUBTRACT))
 				windowData.heightEdit.doodleSize = glm::max(windowData.heightEdit.doodleSize - 1, 0);
-
-
-
+			ImGui::Spacing();
 		}
 	}
 

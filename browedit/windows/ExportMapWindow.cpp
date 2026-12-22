@@ -17,6 +17,8 @@ void BrowEdit::showExportWindow()
 		ImGui::OpenPopup("Export Map");
 	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
 	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	ImGui::SetNextWindowSize(ImVec2(780, 560), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSizeConstraints(ImVec2(560, 360), ImVec2(1400, 960));
 
 	if (ImGui::BeginPopupModal("Export Map", 0, ImGuiWindowFlags_NoDocking))
 	{
@@ -63,8 +65,14 @@ void BrowEdit::showExportWindow()
 			ImGui::CloseCurrentPopup();
 		}
 
-		if (ImGui::BeginTable("Data", 4, ImGuiTableFlags_ScrollY | ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+		if (ImGui::BeginTable("Data", 4, ImGuiTableFlags_ScrollY | ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable))
 		{
+			ImGui::TableSetupScrollFreeze(0, 1);
+			ImGui::TableSetupColumn("File");
+			ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, 90.0f);
+			ImGui::TableSetupColumn("Source", ImGuiTableColumnFlags_WidthFixed, 120.0f);
+			ImGui::TableSetupColumn("Used By");
+			ImGui::TableHeadersRow();
 			for (auto& e : windowData.exportToExport)
 			{
 				ImGui::TableNextRow();

@@ -151,7 +151,7 @@ void RswLight::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& nod
 	if (rswLights.size() == 0)
 		return;
 
-	ImGui::Text("Light");
+	bool open = UnityUI::sectionHeader("Light", true);
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
 	{
 		json clipboard;
@@ -180,6 +180,9 @@ void RswLight::buildImGuiMulti(BrowEdit* browEdit, const std::vector<Node*>& nod
 		ImGui::EndPopup();
 	}
 	ImGui::PopID();
+
+	if (!open)
+		return;
 
 	util::CheckboxMulti<RswLight>(browEdit, browEdit->activeMapView->map, rswLights, "Use diffuse factor", [](RswLight* l) { return &l->diffuseLighting; });
 

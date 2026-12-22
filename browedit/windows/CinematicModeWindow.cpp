@@ -41,6 +41,7 @@ void BrowEdit::showCinematicModeWindow()
 		rsw->cinematicTracks.push_back(t2);
 	}
 
+	ImGui::SetNextWindowSizeConstraints(ImVec2(420, 200), ImVec2(FLT_MAX, FLT_MAX));
 	ImGui::Begin("Cinematic Mode");
 	if (!activeMapView)
 	{
@@ -331,6 +332,7 @@ void BrowEdit::showCinematicModeWindow()
 	ImGui::End();
 
 
+	ImGui::SetNextWindowSizeConstraints(ImVec2(240, 160), ImVec2(FLT_MAX, FLT_MAX));
 	if (ImGui::Begin("Cinematic Mode Properties"))
 	{
 		bool selected = selectedTrack >= 0 && selectedTrack < rsw->cinematicTracks.size() && selectedKeyFrame >= 0 && selectedKeyFrame < rsw->cinematicTracks[selectedTrack].frames.size();
@@ -340,7 +342,11 @@ void BrowEdit::showCinematicModeWindow()
 
 			keyFrame->buildEditor();
 		}
-		ImGui::End();
+		else
+		{
+			UnityUI::emptyState("No keyframe selected");
+		}
 	}
+	ImGui::End();
 
 }

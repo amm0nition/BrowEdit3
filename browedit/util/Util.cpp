@@ -86,8 +86,28 @@ namespace util
 		return value;
 	}
 
+	bool useCp949Encoding = false;
+
 	std::string iso_8859_1_to_utf8(const std::string& str)
 	{
+#ifdef WIN32
+		if (useCp949Encoding && !str.empty())
+		{
+			int wideLen = MultiByteToWideChar(949, 0, str.data(), (int)str.size(), nullptr, 0);
+			if (wideLen > 0)
+			{
+				std::wstring wide(wideLen, L'\0');
+				MultiByteToWideChar(949, 0, str.data(), (int)str.size(), wide.data(), wideLen);
+				int utf8Len = WideCharToMultiByte(CP_UTF8, 0, wide.data(), wideLen, nullptr, 0, nullptr, nullptr);
+				if (utf8Len > 0)
+				{
+					std::string utf8(utf8Len, '\0');
+					WideCharToMultiByte(CP_UTF8, 0, wide.data(), wideLen, utf8.data(), utf8Len, nullptr, nullptr);
+					return utf8;
+				}
+			}
+		}
+#endif
 		std::string strOut;
 		for (auto it = str.cbegin(); it != str.cend(); ++it)
 		{
@@ -105,6 +125,24 @@ namespace util
 
 	std::string utf8_to_iso_8859_1(const std::string& str)
 	{
+#ifdef WIN32
+		if (useCp949Encoding && !str.empty())
+		{
+			int wideLen = MultiByteToWideChar(CP_UTF8, 0, str.data(), (int)str.size(), nullptr, 0);
+			if (wideLen > 0)
+			{
+				std::wstring wide(wideLen, L'\0');
+				MultiByteToWideChar(CP_UTF8, 0, str.data(), (int)str.size(), wide.data(), wideLen);
+				int cpLen = WideCharToMultiByte(949, 0, wide.data(), wideLen, nullptr, 0, nullptr, nullptr);
+				if (cpLen > 0)
+				{
+					std::string out(cpLen, '\0');
+					WideCharToMultiByte(949, 0, wide.data(), wideLen, out.data(), cpLen, nullptr, nullptr);
+					return out;
+				}
+			}
+		}
+#endif
 		std::string strOut;
 		for (auto it = str.cbegin(); it != str.cend(); ++it)
 		{

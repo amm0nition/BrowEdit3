@@ -30,6 +30,15 @@ namespace gl
 
 #define MISSING 63
 
+namespace UnityUI
+{
+	void applyTheme();
+	bool sectionHeader(const char* label, bool defaultOpen = true);
+	void emptyState(const char* message);
+	void statusDivider();
+	bool isWindowDocked(const char* name);
+}
+
 class CopyLightmap : public Gnd::Lightmap
 {
 public:
@@ -218,7 +227,7 @@ public:
 
 
 	} windowData;
-	ImFont* font;
+	ImFont* font = nullptr;
 	enum class EditMode
 	{
 		Height,
@@ -295,7 +304,7 @@ public:
 	json pasteData;
 
 	MapView* activeMapView = nullptr;
-	float statusBarHeight = 10;
+	float statusBarHeight = 27.0f;
 	Map* textureStampMap = nullptr;
 	std::vector<std::vector<Gnd::Tile*>> textureStamp;
 	glm::ivec2 textureFillOffset;
